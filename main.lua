@@ -30,6 +30,7 @@ local GAME_WIDTH = Config.GAME_WIDTH
 local GAME_HEIGHT = Config.GAME_HEIGHT
 
 function love.load()
+    love.mouse.setVisible(false)
     -- Use nearest for push's canvases (sharp pixel upscale)
     love.graphics.setDefaultFilter("nearest", "nearest")
     -- Get desktop resolution for fullscreen-like borderless window
@@ -47,7 +48,7 @@ function love.load()
     local _origNewImage = love.graphics.newImage
     love.graphics.newImage = function(path, ...)
         local img = _origNewImage(path, {mipmaps = true})
-        img:setMipmapFilter("linear", 2)
+        img:setMipmapFilter("linear", 1)
         return img
     end
     math.randomseed(os.time())
@@ -216,10 +217,10 @@ end
 function love.draw()
     push:start()
     
-    love.graphics.push()
-    
     if not gameOver then
-        Effects.applyShake()
+        Effects.attach()
+    else
+        love.graphics.push()
     end
     
     Player.draw(player)
@@ -234,7 +235,11 @@ function love.draw()
     Debug.drawEnemies(Enemy2)
     Debug.drawProjectiles(player.weapon, player.weaponState)
     
-    love.graphics.pop()
+    if not gameOver then
+        Effects.detach()
+    else
+        love.graphics.pop()
+    end
     
     UI.drawHUD(math.floor(score), math.floor(player.health))
     Debug.drawFPS()

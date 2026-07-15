@@ -28,6 +28,7 @@ function Player.create()
         speed = 600 * Config.SCALE,
         health = 100,
         dx = 0,
+        dy = 0,
         maxDx = 600 * Config.SCALE,
         acceleration = 5000 * Config.SCALE,
         weapon = defaultWeapon,
@@ -43,24 +44,26 @@ function Player.update(player, dt)
     -- Get analog move vector (±1 for keyboard, fractional for stick)
     local mx, my = Input.get("move")
 
-    -- Handle vertical movement (analog-scaled)
-    player.x = player.x + mx * player.speed * dt
-    player.y = player.y + my * player.speed * dt
+    player.dx = mx * 0.3 + player.dx *.8 -- simple smoothing for analog inputs 
+    player.dy = my * 0.3 + player.dy *.8 -- simple smoothing for analog inputs 
+    
+    player.x = player.x + player.dx * player.speed * dt
+    player.y = player.y + player.dy * player.speed * dt
+    --player.x = player.x + mx * player.speed * dt
+    --player.y = player.y + my * player.speed * dt
     
     -- Clamp player center within screen bounds
     player.x = math.max(0, math.min(Config.GAME_WIDTH, player.x))
     player.y = math.max(0, math.min(Config.GAME_HEIGHT, player.y))
 
-    -- Update player image based on velocity
-    local dxPercent = math.abs(player.dx) / player.maxDx
-    if player.dx < -0.1 * player.maxDx then
-        if dxPercent > 0.6 then
+    if mx < -0.1 then
+       if mx < -0.8 then
             Player.currentImage = Player.images.left2
         else
             Player.currentImage = Player.images.left1
         end
-    elseif player.dx > 0.1 * player.maxDx then
-        if dxPercent > 0.6 then
+    elseif mx > 0.1 then
+        if mx > 0.8 then
             Player.currentImage = Player.images.right2
         else
             Player.currentImage = Player.images.right1
