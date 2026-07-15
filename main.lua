@@ -43,18 +43,18 @@ function love.load()
     local _origNewImage = love.graphics.newImage
     love.graphics.newImage = function(path, ...)
         local img = _origNewImage(path, {mipmaps = true})
-        img:setMipmapFilter("linear", 1)
+        img:setMipmapFilter("linear", 2)
         return img
     end
     love.window.setMode(0, 0, {
-        resizable = true,
-        vsync = 1,
+        resizable = false,
+        vsync = true,
         minwidth = 800,
         minheight = 600,
         borderless = true
     })
     love.window.maximize()
-    canvas = love.graphics.newCanvas(GAME_WIDTH, GAME_HEIGHT, {msaa = 4})
+    canvas = love.graphics.newCanvas(GAME_WIDTH, GAME_HEIGHT)--, {msaa = 4})
     canvas:setFilter("nearest", "nearest")
     updateScale()
     math.randomseed(os.time())
@@ -225,7 +225,7 @@ function love.draw()
     
     love.graphics.pop()
     
-    UI.drawHUD(score, player.health)
+    UI.drawHUD(math.floor(score), math.floor(player.health))
     Debug.drawFPS()
     
     if gameOver then

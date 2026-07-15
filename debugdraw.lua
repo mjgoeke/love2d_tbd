@@ -78,7 +78,7 @@ function Debug.drawEnemies(Enemies)
     end
 end
 
--- Draw frame budget bar along right edge
+-- Draw frame budget bar and FPS text in top-right corner
 function Debug.drawFPS()
     if not showBoxes then return end
     local dt = love.timer.getDelta()
@@ -113,6 +113,16 @@ function Debug.drawFPS()
     love.graphics.setColor(1, 1, 1, 0.4)
     love.graphics.setLineWidth(1)
     love.graphics.rectangle("line", barX, barY, barWidth, barHeight)
+
+    -- FPS text
+    local fps = love.timer.getFPS()
+    local text = "FPS: " .. tostring(fps)
+    local font = love.graphics.getFont()
+    local textWidth = font:getWidth(text)
+    local textX = Config.GAME_WIDTH - barWidth - textWidth - 8
+    local textY = 4
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.print(text, textX, textY)
     love.graphics.setColor(1, 1, 1, 1)
 end
 

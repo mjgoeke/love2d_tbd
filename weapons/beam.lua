@@ -26,7 +26,7 @@ function Beam.load()
     beamSFX = love.audio.newSource("assets/sfx/beam.wav", "static")
     beamSFX:setVolume(0.5)
     beamStopSFX = love.audio.newSource("assets/sfx/beam_end.wav", "static")
-    beamStopSFX:setVolume(0.25)
+    beamStopSFX:setVolume(0.1)
 end
 
 function Beam.create(player)
