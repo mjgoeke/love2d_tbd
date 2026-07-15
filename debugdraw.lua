@@ -1,4 +1,5 @@
 local Collision = require("collision")
+local Config = require("config")
 
 local Debug = {}
 
@@ -6,6 +7,11 @@ local showBoxes = false
 
 function Debug.toggle()
     showBoxes = not showBoxes
+    if showBoxes then
+        love.window.setVSync(0)
+    else
+        love.window.setVSync(1)
+    end
 end
 
 function Debug.isActive()
@@ -55,6 +61,44 @@ function Debug.drawProjectiles(weapon, weaponState)
         local h = proj.h or proj.size
         drawBox(proj.x, proj.y, w, h)
     end
+end
+
+-- Draw frame budget bar along right edge
+function Debug.drawFPS()
+    if not showBoxes then return end
+    local dt = love.timer.getDelta()
+    local frameMs = dt * 1000
+    local budget = 16.67  -- 60fps target
+    local usage = math.min(frameMs / budget, 1.0)  -- clamp to 100%
+
+    local barWidth = 8
+    local barHeight = Config.GAME_HEIGHT
+    local barX = Config.GAME_WIDTH - barWidth
+    local barY = 0
+
+    -- Background (dark)
+    love.graphics.setColor(0.15, 0.15, 0.15, 0.7)
+    love.graphics.rectangle("fill", barX, barY, barWidth, barHeight)
+
+    -- Filled portion from bottom
+    local fillHeight = barHeight * usage
+    local fillY = barY + barHeight - fillHeight
+
+    -- Color based on usage
+    if usage < 0.5 then
+        love.graphics.setColor(0, 1, 0, 0.8)
+    elseif usage < 0.8 then
+        love.graphics.setColor(1, 1, 0, 0.8)
+    else
+        love.graphics.setColor(1, 0, 0, 0.8)
+    end
+    love.graphics.rectangle("fill", barX, fillY, barWidth, fillHeight)
+
+    -- Border
+    love.graphics.setColor(1, 1, 1, 0.4)
+    love.graphics.setLineWidth(1)
+    love.graphics.rectangle("line", barX, barY, barWidth, barHeight)
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
 return Debug

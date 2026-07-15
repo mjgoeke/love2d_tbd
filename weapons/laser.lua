@@ -1,5 +1,7 @@
 local Laser = {}
 
+local Config = require("config")
+
 local function makeProjectile(player, cfg, xOffset)
     return {
         x = player.x - cfg.width / 2 + (xOffset or 0),
@@ -19,9 +21,9 @@ local function generateLevel(level)
     local numShots = level
     return {
         cooldown = math.max(0.05, 0.15 + (level - 1) * 0.005),
-        speed = 600,
-        width = 4,
-        height = 12, -- + math.min(level, 10),
+        speed = 600 * Config.SCALE,
+        width = 4 * Config.SCALE,
+        height = 12 * Config.SCALE,
         damage = 25 + (level - 1) * 3,
         color = {1, 0.2, 0.2},
         fire = function(state, player, cfg)
@@ -72,7 +74,7 @@ function Laser.update(state, player, dt)
         p.y = p.y + p.vy * dt
         
         -- Remove off-screen projectiles
-        if p.y + p.h < 0 or p.x + p.w < 0 or p.x > 800 then
+        if p.y + p.h < 0 or p.x + p.w < 0 or p.x > Config.GAME_WIDTH then
             table.remove(state.projectiles, i)
         end
     end

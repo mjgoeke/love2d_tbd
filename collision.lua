@@ -49,7 +49,7 @@ end
 --   1) tall narrow body: 50% width, 90% height
 --   2) wide bottom wing: 90% width, from 70%-90% height
 function Collision.getPlayerBoxes(player)
-    local s = player.size * 2
+    local s = player.size * 2.5
     local cx, cy = player.x, player.y
 
     local bw1, bh1 = s * 0.18, s * 0.88

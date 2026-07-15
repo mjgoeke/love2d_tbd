@@ -1,5 +1,7 @@
 local UI = {}
 
+local Config = require("config")
+
 function UI.drawHUD(score, health)
     love.graphics.print("Score: " .. math.floor(score), 10, 10)
     love.graphics.print("Health: " .. health, 10, 30)
@@ -17,8 +19,8 @@ function UI.drawPaused()
     local padX, padY = 30, 15
     local bw = tw + padX * 2
     local bh = th + padY * 2
-    local bx = (800 - bw) / 2
-    local by = (600 - bh) / 2
+    local bx = (Config.GAME_WIDTH - bw) / 2
+    local by = (Config.GAME_HEIGHT - bh) / 2
 
     -- Background box
     love.graphics.setColor(0, 0, 0, 0.75)

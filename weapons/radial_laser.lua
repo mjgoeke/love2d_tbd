@@ -1,5 +1,7 @@
 local RadialLaser = {}
 
+local Config = require("config")
+
 local function makeProjectile(player, cfg, angle)
     angle = angle or 0
     local rad = math.rad(angle)
@@ -22,9 +24,9 @@ local function generateLevel(level)
     local maxAngle = math.min(15 + (level - 1) * 5, 75)
     return {
         cooldown = math.max(0.08, 0.18 - (level - 1) * 0.005),
-        speed = 650 + (level - 1) * 15,
-        width = 4,
-        height = 14,
+        speed = (650 + (level - 1) * 15) * Config.SCALE,
+        width = 4 * Config.SCALE,
+        height = 14 * Config.SCALE,
         damage = 20 + (level - 1) * 2,
         color = {0.2, 0.6, 1},
         fire = function(state, player, cfg)
@@ -75,7 +77,7 @@ function RadialLaser.update(state, player, dt)
         p.y = p.y + p.vy * dt
 
         -- Remove off-screen projectiles
-        if p.y + p.h < 0 or p.x + p.w < 0 or p.x > 800 then
+        if p.y + p.h < 0 or p.x + p.w < 0 or p.x > Config.GAME_WIDTH then
             table.remove(state.projectiles, i)
         end
     end

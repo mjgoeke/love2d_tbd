@@ -1,5 +1,7 @@
 local Rocks = {}
 
+local Config = require("config")
+
 local spawnTimer = 0
 local rockImages = {}
 local explosionFrames = {}
@@ -12,7 +14,15 @@ local EXPLOSION_FRAME_TIME = 1 / EXPLOSION_FPS
 
 function Rocks.load()
     for i = 1, 5 do
-        rockImages[i] = love.graphics.newImage("objects/rock" .. i .. ".png")
+        local src = love.graphics.newImage("objects/rock" .. i .. ".png")
+        local sw, sh = src:getWidth(), src:getHeight()
+        local dw, dh = math.floor(sw / 4), math.floor(sh / 4)
+        local c = love.graphics.newCanvas(dw, dh)
+        love.graphics.setCanvas(c)
+        love.graphics.clear(0, 0, 0, 0)
+        love.graphics.draw(src, 0, 0, 0, dw / sw, dh / sh)
+        love.graphics.setCanvas()
+        rockImages[i] = love.graphics.newImage(c:newImageData())
     end
     for i = 1, EXPLOSION_FRAME_COUNT do
         explosionFrames[i] = love.graphics.newImage(string.format("assets/explosions/3/%04d.png", i))
@@ -43,13 +53,13 @@ function Rocks.update(rocks, dt)
     spawnTimer = spawnTimer - dt
     if spawnTimer <= 0 then
         local img = rockImages[math.random(1, #rockImages)]
-        local s = math.random(20, 80)
+        local s = math.random(20, 80) * Config.SCALE
         table.insert(rocks, {
-            x = math.random(0, 800),
-            y = -20,
+            x = math.random(0, Config.GAME_WIDTH),
+            y = -20 * Config.SCALE,
             size = s,
             health = s,
-            speed = math.random(100, 300),
+            speed = math.random(100, 300) * Config.SCALE,
             image = img,
             rotation = math.random() * math.pi * 2,
             rotSpeed = (math.random() - 0.5) * 4

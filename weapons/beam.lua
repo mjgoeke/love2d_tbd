@@ -1,5 +1,7 @@
 local Beam = {}
 
+local Config = require("config")
+
 -- Animation duration for the beam to narrow from full width to 2px
 local FOCUS_TIME = 0.3
 -- Beam color when focusing (bright white with some transparency)
@@ -9,7 +11,7 @@ local ACTIVE_COLOR = {0.8, 0.8, 1, 1}
 -- Core glow color
 local GLOW_COLOR = {0.7, 0.85, 1, 0.3}
 
-local BEAM_MIN_WIDTH = 2
+local BEAM_MIN_WIDTH = 2 * Config.SCALE
 local DAMAGE = 100
 
 local beamSFX = nil
@@ -117,7 +119,7 @@ function Beam.draw(state)
     if state.focused then
         -- Draw outer glow
         love.graphics.setColor(GLOW_COLOR)
-        love.graphics.rectangle("fill", beamX - 6, beamTop, 12, beamBottom - beamTop)
+        love.graphics.rectangle("fill", beamX - 6 * Config.SCALE, beamTop, 12 * Config.SCALE, beamBottom - beamTop)
 
         -- Draw active beam
         love.graphics.setColor(ACTIVE_COLOR)

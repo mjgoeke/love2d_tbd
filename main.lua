@@ -8,6 +8,7 @@ local Laser = require("weapons.laser")
 local RadialLaser = require("weapons.radial_laser")
 local Powerups = require("powerups")
 local Debug = require("debugdraw")
+local Config = require("config")
 
 local player
 local rocks
@@ -17,8 +18,8 @@ local paused
 local playerCollideSFX
 
 -- Virtual resolution (game designs to this)
-local GAME_WIDTH = 800
-local GAME_HEIGHT = 600
+local GAME_WIDTH = Config.GAME_WIDTH
+local GAME_HEIGHT = Config.GAME_HEIGHT
 local canvas
 local scale = 1
 local offsetX = 0
@@ -32,14 +33,24 @@ local function updateScale()
 end
 
 function love.load()
+    love.graphics.setDefaultFilter("linear", "linear")
+    -- Wrap newImage to auto-enable mipmaps with sharpness bias of 1
+    local _origNewImage = love.graphics.newImage
+    love.graphics.newImage = function(path, ...)
+        local img = _origNewImage(path, {mipmaps = true})
+        img:setMipmapFilter("linear", 1)
+        return img
+    end
     love.window.setMode(0, 0, {
         resizable = true,
         vsync = 1,
         minwidth = 800,
-        minheight = 600
+        minheight = 600,
+        borderless = true
     })
     love.window.maximize()
-    canvas = love.graphics.newCanvas(GAME_WIDTH, GAME_HEIGHT)
+    canvas = love.graphics.newCanvas(GAME_WIDTH, GAME_HEIGHT, {msaa = 4})
+    canvas:setFilter("nearest", "nearest")
     updateScale()
     math.randomseed(os.time())
     Rocks.load()
@@ -116,6 +127,7 @@ function love.draw()
     love.graphics.pop()
     
     UI.drawHUD(score, player.health)
+    Debug.drawFPS()
     
     if gameOver then
         UI.drawGameOver()
