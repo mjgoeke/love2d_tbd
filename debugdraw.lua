@@ -1,0 +1,60 @@
+local Collision = require("collision")
+
+local Debug = {}
+
+local showBoxes = false
+
+function Debug.toggle()
+    showBoxes = not showBoxes
+end
+
+function Debug.isActive()
+    return showBoxes
+end
+
+-- Draw a single bounding box: filled red at 25% opacity, 1px red border at 100/255 opacity
+local function drawBox(x, y, w, h)
+    -- Fill
+    love.graphics.setColor(1, 0, 0, 0.25)
+    love.graphics.rectangle("fill", x, y, w, h)
+    -- Border
+    love.graphics.setColor(1, 0, 0, 100 / 255)
+    love.graphics.setLineWidth(1)
+    love.graphics.rectangle("line", x, y, w, h)
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- Draw the player's collision boxes
+function Debug.drawPlayer(player)
+    if not showBoxes then return end
+    local body, wing = Collision.getPlayerBoxes(player)
+    drawBox(body.x, body.y, body.w, body.h)
+    drawBox(wing.x, wing.y, wing.w, wing.h)
+end
+
+-- Draw all rock cross-shaped hitboxes (skip destroying rocks)
+function Debug.drawRocks(rocks)
+    if not showBoxes then return end
+    for _, rock in ipairs(rocks) do
+        if not rock.destroying then
+            local c, v, h = Collision.getRockCrossBoxes(rock)
+            drawBox(c.x, c.y, c.w, c.h)
+            drawBox(v.x, v.y, v.w, v.h)
+            drawBox(h.x, h.y, h.w, h.h)
+        end
+    end
+end
+
+-- Draw bounding boxes for all projectiles
+function Debug.drawProjectiles(weapon, weaponState)
+    if not showBoxes then return end
+    if not weapon or not weaponState then return end
+    local projectiles = weapon.getProjectiles(weaponState)
+    for _, proj in ipairs(projectiles) do
+        local w = proj.w or proj.size
+        local h = proj.h or proj.size
+        drawBox(proj.x, proj.y, w, h)
+    end
+end
+
+return Debug

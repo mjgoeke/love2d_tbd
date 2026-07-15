@@ -1,3 +1,5 @@
+local Rocks = require("objects.rocks")
+
 local Collision = {}
 
 function Collision.checkAABB(a, b)
@@ -43,12 +45,45 @@ function Collision.checkCross(entity, rock)
         or Collision.checkAABB(entity, h)
 end
 
+-- Returns 2 bounding boxes for the player (player.x/y is center):
+--   1) tall narrow body: 50% width, 90% height
+--   2) wide bottom wing: 90% width, from 70%-90% height
+function Collision.getPlayerBoxes(player)
+    local s = player.size * 2
+    local cx, cy = player.x, player.y
+
+    local bw1, bh1 = s * 0.18, s * 0.88
+    local body = { x = cx - bw1 / 2, y = cy - bh1 / 2, w = bw1, h = bh1 }
+
+    local bw2 = s * 0.8
+    local topFrac = 0.55
+    local botFrac = 0.70
+    local wingY = cy - s / 2 + s * topFrac
+    local wingH = s * (botFrac - topFrac)
+    local wing = { x = cx - bw2 / 2, y = wingY, w = bw2, h = wingH }
+
+    return body, wing
+end
+
 function Collision.checkPlayerRocks(player, rocks, onCollision)
+    local body, wing = Collision.getPlayerBoxes(player)
     for i = #rocks, 1, -1 do
         local rock = rocks[i]
-        if Collision.checkCross(player, rock) then
-            onCollision(rock, i)
-            table.remove(rocks, i)
+        if not rock.destroying then
+            local c, v, h = Collision.getRockCrossBoxes(rock)
+            local hit = false
+            for _, pbox in ipairs({body, wing}) do
+                if Collision.checkAABB(pbox, c)
+                or Collision.checkAABB(pbox, v)
+                or Collision.checkAABB(pbox, h) then
+                    hit = true
+                    break
+                end
+            end
+            if hit then
+                onCollision(rock, i)
+                Rocks.destroy(rock)
+            end
         end
     end
 end
@@ -59,14 +94,14 @@ function Collision.checkProjectilesRocks(weapon, weaponState, rocks, onRockDestr
         local proj = projectiles[i]
         for j = #rocks, 1, -1 do
             local rock = rocks[j]
-            if Collision.checkCross(proj, rock) then
+            if not rock.destroying and Collision.checkCross(proj, rock) then
                 local damage = proj.damage or 1
                 rock.health = (rock.health or rock.size) - damage
                 if rock.health <= 0 then
+                    Rocks.destroy(rock, weapon)
                     if onRockDestroyed then
-                        onRockDestroyed(rock)
+                        onRockDestroyed(rock, weapon)
                     end
-                    table.remove(rocks, j)
                 else
                     if onRockHit then
                         onRockHit(rock, damage)
