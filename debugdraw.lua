@@ -2,7 +2,6 @@ local Collision = require("collision")
 local Config = require("config")
 
 local Debug = {}
-local PI = math.pi
 
 local debugMode = 0;
 local showFps = false
@@ -68,13 +67,8 @@ function Debug.drawProjectiles(weapon, weaponState)
     if not weapon or not weaponState then return end
     local projectiles = weapon.getProjectiles(weaponState)
     for _, proj in ipairs(projectiles) do
-        if proj.w or proj.h then
-            local w = proj.w or proj.size
-            local h = proj.h or proj.size
-            drawCircle(proj.x + w / 2, proj.y + h / 2, math.sqrt((w * h) / PI))
-        else
-            drawCircle(proj.x, proj.y, proj.size / 2)
-        end
+        local c = Collision.getProjectileCircle(proj)
+        drawCircle(c.x, c.y, c.r)
     end
 end
 
@@ -84,12 +78,14 @@ function Debug.drawEnemies(Enemies)
     local enemyList = Enemies.getEnemies()
     for _, e in ipairs(enemyList) do
         if not e.destroying then
-            drawCircle(e.x, e.y, e.size * 0.8)
+            local c = Collision.getEnemyCircle(e)
+            drawCircle(c.x, c.y, c.r)
         end
     end
     local projList = Enemies.getProjectiles()
     for _, p in ipairs(projList) do
-        drawCircle(p.x, p.y, p.size / 2)
+        local c = Collision.getEnemyProjectileCircle(p)
+        drawCircle(c.x, c.y, c.r)
     end
 end
 

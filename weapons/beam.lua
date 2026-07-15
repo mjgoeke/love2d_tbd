@@ -2,7 +2,6 @@ local Beam = {}
 
 local Config = require("config")
 local Input = require("input")
-local Trail = require("trail")
 local BulletManager = require("bullet_manager")
 
 ---@class BeamState
@@ -18,7 +17,6 @@ local BulletManager = require("bullet_manager")
 ---@field playerY number
 ---@field playerSize number
 ---@field playerAngle number
----@field trail Trail
 
 -- Animation duration for the beam to narrow from full width to 2px
 local FOCUS_TIME = 0.3
@@ -70,19 +68,6 @@ function Beam.create(player)
         cooldownTimer = 0, -- cooldown remaining before next use
         overheated = false,-- true when max hold exceeded
         level = 1,
-        trail = Trail.new(function(x, y, angle, alpha)
-            local beamLength = Config.GAME_WIDTH
-            love.graphics.push()
-            love.graphics.translate(x, y)
-            love.graphics.rotate(angle)
-            -- Ghost glow
-            love.graphics.setColor(GLOW_COLOR[1], GLOW_COLOR[2], GLOW_COLOR[3], GLOW_COLOR[4] * alpha)
-            love.graphics.rectangle("fill", -6 * Config.SCALE, -beamLength, 12 * Config.SCALE, beamLength)
-            -- Ghost core
-            love.graphics.setColor(ACTIVE_COLOR[1], ACTIVE_COLOR[2], ACTIVE_COLOR[3], alpha)
-            love.graphics.rectangle("fill", -BEAM_MIN_WIDTH / 2, -beamLength, BEAM_MIN_WIDTH, beamLength)
-            love.graphics.pop()
-        end),
     }
     return state
 end
@@ -121,7 +106,6 @@ function Beam.update(state, player, dt)
             state.focused = false
             state.holdTimer = 0
             BulletManager.clear(state.bullets)
-            state.trail:reset()
             Input.vibrate(RUMBLE_START, RUMBLE_START, RUMBLE_START_TIME)
             if beamSFX then
                 beamSFX:stop()
@@ -131,9 +115,6 @@ function Beam.update(state, player, dt)
 
         -- Keep a light continuous rumble while firing.
         Input.vibrate(RUMBLE_FIRE, RUMBLE_FIRE, RUMBLE_FIRE_TIME)
-
-        -- Record beam origin for trail
-        state.trail:record(player.x, player.y, state.playerAngle)
 
         -- Track hold time
         state.holdTimer = state.holdTimer + dt
@@ -239,7 +220,19 @@ function Beam.draw(state)
         love.graphics.pop()
     end
 
-    state.trail:draw()
+    local beamLength = Config.GAME_WIDTH
+    love.graphics.push()
+    love.graphics.translate(state.playerX, state.playerY)
+    love.graphics.rotate(state.playerAngle)
+    -- Ghost glow
+    local alpha = 1
+    love.graphics.setColor(GLOW_COLOR[1], GLOW_COLOR[2], GLOW_COLOR[3], GLOW_COLOR[4] * alpha)
+    love.graphics.rectangle("fill", -6 * Config.SCALE, -beamLength, 12 * Config.SCALE, beamLength)
+    -- Ghost core
+    love.graphics.setColor(ACTIVE_COLOR[1], ACTIVE_COLOR[2], ACTIVE_COLOR[3], alpha)
+    love.graphics.rectangle("fill", -BEAM_MIN_WIDTH / 2, -beamLength, BEAM_MIN_WIDTH, beamLength)
+    love.graphics.pop()
+
     love.graphics.setColor(1, 1, 1)
 end
 
