@@ -115,6 +115,12 @@ function love.update(dt)
     if Input.pressed("debug") then
         Debug.toggle()
     end
+    if Input.pressed("motionblur") then
+        Renderer.toggleMotionBlur()
+    end
+    if Input.pressed("motionblur_debug") then
+        Renderer.toggleMotionBlurDebug()
+    end
 
     if gameOver or paused then return end
 

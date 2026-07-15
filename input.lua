@@ -17,6 +17,8 @@ function Input.load()
             quit =  { "key:q", "button:back"},
             restart =  { "key:r", "button:start", "button:12"},
             debug = { "key:;", "button:y"},
+            motionblur = { "key:m" },
+            motionblur_debug = { "key:n" },
             aim_left  = { "axis:rightx-" },
             aim_right = { "axis:rightx+" },
             aim_up    = { "axis:righty-" },
