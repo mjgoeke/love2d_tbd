@@ -15,6 +15,8 @@ local Renderer = require("renderer")
 local push = require("lib.push")
 local Input = require("input")
 
+require("lib.lurker").update()
+
 local player
 local rocks
 local score
@@ -25,6 +27,7 @@ local playerCollideSFX
 local musicIntro
 local musicLoop
 local musicState = "none"
+local hitInvulnerabilityDuration = 0.5
 
 -- Virtual resolution (game designs to this)
 local GAME_WIDTH = Config.GAME_WIDTH
@@ -37,7 +40,8 @@ function love.load()
     -- Get desktop resolution for fullscreen-like borderless window
     local desktopW, desktopH = love.window.getDesktopDimensions()
     push:setupScreen(GAME_WIDTH, GAME_HEIGHT, desktopW, desktopH, {
-        fullscreen = true,
+        --fullscreen = true,
+        fullscreen = false,
         resizable = false,
         vsync = 1,
         canvas = true,
@@ -78,6 +82,7 @@ end
 
 function StartGame()
     player = Player.create()
+    Player.setInvulnerability(player, "debug", Debug.isEnabled())
     rocks = Rocks.reset()
     Enemy1.reset()
     Enemy2.reset()
@@ -95,6 +100,23 @@ function StartGame()
     if musicLoop then
         musicLoop:stop()
     end
+end
+
+local function applyPlayerDamage(amount, shakeDuration, shakeStrength)
+    if Player.isInvulnerable(player) then
+        return false
+    end
+
+    player.health = player.health - amount
+    Player.grantInvulnerability(player, "hit", hitInvulnerabilityDuration)
+    Effects.shakeScreen(shakeDuration, shakeStrength)
+    if playerCollideSFX then
+        playerCollideSFX:clone():play()
+    end
+    if player.health <= 0 then
+        gameOver = true
+    end
+    return true
 end
 
 function love.update(dt)
@@ -115,6 +137,7 @@ function love.update(dt)
     end
     if Input.pressed("debug") then
         Debug.toggle()
+        Player.setInvulnerability(player, "debug", Debug.isEnabled())
     end
 
     if gameOver or paused then return end
@@ -135,15 +158,8 @@ function love.update(dt)
     Enemy2.update(nil, player, rocks, dt)
     
     Collision.checkPlayerRocks(player, rocks, function(rock, index)
-        player.health = player.health - rock.speed * 0.1
-        Effects.shakeScreen(1, rock.speed * 0.05)
-        if playerCollideSFX then
-            playerCollideSFX:clone():play()
-        end
+        applyPlayerDamage(rock.speed * 0.1, 1, rock.speed * 0.05)
         score = score + 2 -- points for destroying a rock
-        if player.health <= 0 then
-            gameOver = true
-        end
     end)
     
     -- Projectile vs rock collisions (spawn powerups from destroyed rocks)
@@ -174,46 +190,18 @@ function love.update(dt)
     
     -- Enemy projectiles vs player
     Collision.checkEnemyProjectilesPlayer(Enemy1, player, function(proj)
-        player.health = player.health - proj.damage
-        Effects.shakeScreen(0.3, 2)
-        if playerCollideSFX then
-            playerCollideSFX:clone():play()
-        end
-        if player.health <= 0 then
-            gameOver = true
-        end
+        applyPlayerDamage(proj.damage, 0.3, 2)
     end)
     Collision.checkEnemyProjectilesPlayer(Enemy2, player, function(proj)
-        player.health = player.health - proj.damage
-        Effects.shakeScreen(0.3, 2)
-        if playerCollideSFX then
-            playerCollideSFX:clone():play()
-        end
-        if player.health <= 0 then
-            gameOver = true
-        end
+        applyPlayerDamage(proj.damage, 0.3, 2)
     end)
     
     -- Player body vs enemies (contact damage)
     Collision.checkPlayerEnemies(player, Enemy1, function(enemy)
-        player.health = player.health - 15
-        Effects.shakeScreen(0.5, 3)
-        if playerCollideSFX then
-            playerCollideSFX:clone():play()
-        end
-        if player.health <= 0 then
-            gameOver = true
-        end
+        applyPlayerDamage(15, 0.5, 3)
     end)
     Collision.checkPlayerEnemies(player, Enemy2, function(enemy)
-        player.health = player.health - 25
-        Effects.shakeScreen(0.7, 4)
-        if playerCollideSFX then
-            playerCollideSFX:clone():play()
-        end
-        if player.health <= 0 then
-            gameOver = true
-        end
+        applyPlayerDamage(25, 0.7, 4)
     end)
     
     Powerups.update(dt)

@@ -26,6 +26,10 @@ function Debug.toggle()
     end
 end
 
+function Debug.isEnabled()
+    return debugMode ~= 0
+end
+
 local function drawCircle(x, y, r)
     -- Fill
     love.graphics.setColor(1, 0, 0, 0.25)

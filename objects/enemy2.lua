@@ -1,7 +1,6 @@
 local Enemy2 = {}
 
 local Config = require("config")
-local Trail = require("trail")
 local BulletManager = require("bullet_manager")
 
 ---@class Enemy2Instance
@@ -153,9 +152,6 @@ function Enemy2.update(_, player, _, dt)
         end
     end
     BulletManager.updateLinear(projectileStore, dt, {
-        beforeStep = function(p)
-            Trail.recordInline(p)
-        end,
         step = function(p, delta)
             p.x = p.x + p.vx * delta
             p.y = p.y + p.vy * delta
@@ -195,11 +191,9 @@ function Enemy2.draw(layers)
     end
     for _, p in ipairs(BulletManager.list(projectileStore)) do
         layers.scene:add(function()
-            Trail.drawInline(p, function(tx, ty, angle, alpha)
-                love.graphics.setColor(0.3, 0.7, 1, alpha)
-                local r = p.size
-                love.graphics.rectangle("fill", tx - r / 2, ty - r / 2, r, r * 2)
-            end)
+            love.graphics.setColor(0.3, 0.7, 1, 1.0)
+            local r = p.size
+            love.graphics.rectangle("fill", p.x - r / 2, p.y - r / 2, r, r * 2)
         end)
     end
 end

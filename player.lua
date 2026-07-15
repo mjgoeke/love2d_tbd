@@ -52,6 +52,8 @@ end
 ---@field weaponState WeaponState?
 ---@field angle number
 ---@field exhaust ExhaustParticleSystem
+---@field invulnTimers table<string, number>
+---@field invulnFlags table<string, boolean>
 ---@return PlayerInstance
 function Player.create()
     local p = {
@@ -67,7 +69,9 @@ function Player.create()
         weapon = defaultWeapon,
         weaponState = nil,
         angle = 0,  -- rotation angle in radians (0 = facing up)
-        exhaust = ExhaustParticleSystem.new()
+        exhaust = ExhaustParticleSystem.new(),
+        invulnTimers = {},
+        invulnFlags = {},
     }
     p.weaponState = p.weapon.create(p)
     return p
@@ -75,6 +79,15 @@ end
 
 ---@param player PlayerInstance
 function Player.update(player, dt)
+    for key, timeLeft in pairs(player.invulnTimers) do
+        timeLeft = timeLeft - dt
+        if timeLeft <= 0 then
+            player.invulnTimers[key] = nil
+        else
+            player.invulnTimers[key] = timeLeft
+        end
+    end
+
     -- Delegate movement/aiming to the active control mode
     local controls = controlModes[Player.controlMode]
     local strafe, shouldEmit = controls.update(player, dt)
@@ -114,6 +127,47 @@ function Player.update(player, dt)
     if player.weapon and player.weaponState then
         player.weapon.update(player.weaponState, player, dt)
     end
+end
+
+---@param player PlayerInstance
+---@param source string
+---@param duration number
+function Player.grantInvulnerability(player, source, duration)
+    if duration <= 0 then
+        return
+    end
+    local current = player.invulnTimers[source] or 0
+    player.invulnTimers[source] = math.max(current, duration)
+end
+
+---@param player PlayerInstance
+---@param source string
+---@param enabled boolean
+function Player.setInvulnerability(player, source, enabled)
+    player.invulnFlags[source] = enabled == true
+end
+
+---@param player PlayerInstance
+---@param source string
+function Player.clearInvulnerability(player, source)
+    player.invulnFlags[source] = nil
+    player.invulnTimers[source] = nil
+end
+
+---@param player PlayerInstance
+---@return boolean
+function Player.isInvulnerable(player)
+    for _, enabled in pairs(player.invulnFlags) do
+        if enabled then
+            return true
+        end
+    end
+    for _, timeLeft in pairs(player.invulnTimers) do
+        if timeLeft > 0 then
+            return true
+        end
+    end
+    return false
 end
 
 ---@param player PlayerInstance

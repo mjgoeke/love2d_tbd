@@ -2,7 +2,6 @@ local Enemies = {}
 
 local Config = require("config")
 local Rocks = require("objects.rocks")
-local Trail = require("trail")
 local BulletManager = require("bullet_manager")
 
 ---@class Enemy1Instance
@@ -193,9 +192,6 @@ function Enemies.update(enemies_unused, player, rocks, dt)
     end
 
     BulletManager.updateLinear(projectileStore, dt, {
-        beforeStep = function(p)
-            Trail.recordInline(p)
-        end,
         step = function(p, delta)
             p.x = p.x + p.vx * delta
             p.y = p.y + p.vy * delta
@@ -292,7 +288,7 @@ function Enemies.draw(layers)
                 love.graphics.setColor(1, 1, 1, 1)
             end
     for _, p in ipairs(BulletManager.list(projectileStore)) do
-        layers.scene:add(function() Trail.drawInline(p, function(tx, ty, angle, alpha) drawProjectile(tx, ty, alpha, p) end) end)
+        layers.scene:add(function() drawProjectile(p.x, p.y, 1, p) end)
         layers.emit:add(function() drawProjectile(p.x, p.y, 1, p) end)
     end
 end

@@ -1,7 +1,6 @@
 local Rocks = {}
 
 local Config = require("config")
-local Trail = require("trail")
 local loadImagePair = require("image_loader")
 
 ---@class RockInstance
@@ -95,8 +94,6 @@ function Rocks.update(rocks, dt)
             rock.explosionFrame = math.floor(rock.explosionTimer / EXPLOSION_FRAME_TIME) + 1
             -- Keep drifting in the rock's original direction
             rock.y = rock.y + rock.speed * dt
-            -- Keep recording trail during explosion
-            Trail.recordInline(rock)
             -- Remove rock once all frames have played
             if rock.explosionFrame > EXPLOSION_FRAME_COUNT then
                 table.remove(rocks, i)
@@ -104,7 +101,6 @@ function Rocks.update(rocks, dt)
         else
             rock.y = rock.y + rock.speed * dt
             rock.angle = rock.angle + rock.angleSpeed * dt
-            Trail.recordInline(rock)
         end
     end
 end
@@ -124,7 +120,7 @@ function Rocks.draw(rocks, layers)
                     love.graphics.draw(img, tx, ty, 0, scale, scale, iw / 2, ih / 2)
                     love.graphics.setColor(1, 1, 1, 1)
                 end
-            layers.scene:add(function() Trail.drawInline(rock, drawExplosion) end)
+            layers.scene:add(function() drawExplosion(rock.x, rock.y, 0, 1) end)
             layers.emit:add(function () drawExplosion(rock.x, rock.y, 0, 1) end)
         else
             local function drawRock(tx, ty, angle, alpha, img)
@@ -135,7 +131,7 @@ function Rocks.draw(rocks, layers)
                 love.graphics.setColor(1, 1, 1, 1)
             end
 
-            layers.scene:add(function() Trail.drawInline(rock, function(tx, ty, angle, alpha) drawRock(tx, ty, angle, alpha, rock.image) end) end)
+            layers.scene:add(function() drawRock(rock.x, rock.y, rock.angle, 1.0, rock.image) end)
             layers.emit:add(function() drawRock(rock.x, rock.y, rock.angle, 0.5, rock.imageEmit) end)
         end
     end

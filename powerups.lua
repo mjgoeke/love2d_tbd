@@ -1,4 +1,5 @@
 local Config = require("config")
+local Player = require("player")
 
 local Powerups = {}
 
@@ -24,8 +25,22 @@ local TYPES = {
                 player.weapon.upgrade(player.weaponState)
             end
         end
+    },
+    invulnerability = {
+        color = {0.35, 0.7, 1.0},
+        label = "I",
+        apply = function(player)
+            Player.grantInvulnerability(player, "powerup", 15)
+        end
     }
 }
+
+local function randomPowerupType()
+    if math.random() < 0.25 then
+        return "invulnerability"
+    end
+    return "laser_upgrade"
+end
 
 local items = {}
 
@@ -39,7 +54,7 @@ function Powerups.trySpawn(x, y)
             x = x,
             y = y,
             size = POWERUP_SIZE,
-            type = "laser_upgrade",
+            type = randomPowerupType(),
             time = 0
         })
     end

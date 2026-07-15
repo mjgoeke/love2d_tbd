@@ -2,7 +2,6 @@ local RadialLaser = {}
 
 local Config = require("config")
 local Input = require("input")
-local Trail = require("trail")
 local BulletManager = require("bullet_manager")
 
 ---@class RadialLaserState
@@ -87,9 +86,6 @@ function RadialLaser.update(state, player, dt)
     end
 
     BulletManager.updateLinear(state.bullets, dt, {
-        beforeStep = function(p)
-            Trail.recordInline(p)
-        end,
         step = function(p, delta)
             p.x = p.x + p.vx * delta
             p.y = p.y + p.vy * delta
@@ -112,15 +108,12 @@ end
 function RadialLaser.draw(state)
     local cfg = LEVELS[state.level]
     for _, p in ipairs(BulletManager.list(state.bullets)) do
-        -- Trail ghosts
-        Trail.drawInline(p, function(tx, ty, angle, alpha)
-            love.graphics.setColor(cfg.color[1], cfg.color[2], cfg.color[3], alpha)
-            love.graphics.push()
-            love.graphics.translate(tx + p.w / 2, ty + p.h / 2)
-            love.graphics.rotate(angle)
-            love.graphics.rectangle("fill", -p.w / 2, -p.h / 2, p.w, p.h)
-            love.graphics.pop()
-        end)
+        love.graphics.setColor(cfg.color[1], cfg.color[2], cfg.color[3], 1.0)
+        love.graphics.push()
+        love.graphics.translate(p.x + p.w / 2, p.y + p.h / 2)
+        love.graphics.rotate(p.angle)
+        love.graphics.rectangle("fill", -p.w / 2, -p.h / 2, p.w, p.h)
+        love.graphics.pop()
     end
     love.graphics.setColor(1, 1, 1)
 end

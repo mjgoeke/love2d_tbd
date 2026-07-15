@@ -2,7 +2,6 @@ local Laser = {}
 
 local Config = require("config")
 local Input = require("input")
-local Trail = require("trail")
 local BulletManager = require("bullet_manager")
 
 ---@class LaserState
@@ -89,9 +88,6 @@ function Laser.update(state, player, dt)
     end
     
     BulletManager.updateLinear(state.bullets, dt, {
-        beforeStep = function(p)
-            Trail.recordInline(p)
-        end,
         step = function(p, delta)
             p.x = p.x + p.vx * delta
             p.y = p.y + p.vy * delta
