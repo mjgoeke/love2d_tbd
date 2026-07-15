@@ -15,8 +15,7 @@ local Renderer = require("src.rendering.renderer")
 local push = require("lib.push")
 local Input = require("src.core.input.input")
 local Time = require("src.shared.time")
-
-require("lib.lurker").update()
+local lurker = require("lib.lurker")
 
 local player
 local rocks
@@ -122,6 +121,7 @@ local function applyPlayerDamage(amount, shakeDuration, shakeStrength)
 end
 
 function love.update(dt)
+    lurker.update()
     Input.update()
     Time.update(dt)
 

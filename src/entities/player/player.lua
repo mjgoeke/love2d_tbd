@@ -74,8 +74,32 @@ function Player.create()
     return p
 end
 
+local function ensureImagesLoaded()
+    if not Player.images.middle then
+        Player.load(defaultWeapon)
+    end
+    if not Player.currentImage then
+        Player.currentImage = Player.images.middle
+    end
+end
+
+local function normalizeWeaponState(weaponState)
+    if not weaponState then
+        return
+    end
+    if weaponState.projectiles == nil then
+        if weaponState.bullets and weaponState.bullets.items then
+            weaponState.projectiles = weaponState.bullets.items
+        else
+            weaponState.projectiles = {}
+        end
+    end
+end
+
 ---@param player PlayerInstance
 function Player.update(player, dt)
+    ensureImagesLoaded()
+    normalizeWeaponState(player.weaponState)
     for key, timeLeft in pairs(player.invulnTimers) do
         timeLeft = timeLeft - dt
         if timeLeft <= 0 then
@@ -169,10 +193,13 @@ function Player.getCollisionCircles(player)
     local s = player.size * 2.5
     local cx, cy = player.x, player.y
 
-    local body = { x = cx, y = cy - s * 0.05, r = s * 0.2 }
-    local wing = { x = cx, y = cy + s * 0.12, r = s * 0.3 }
+    local body = { x = cx, y = cy - s * 0.2, r = s * 0.15 }
+    local wing = { x = cx, y = cy + s * 0.1, r = s * 0.275 }
+    local wingLeft = { x = cx - s * 0.35, y = cy + s * 0.15, r = s * 0.1 }
+    local wingRight = { x = cx + s * 0.35, y = cy + s * 0.15, r = s * 0.1 }
+    local noseTip = { x = cx, y = cy - s * 0.375, r = s * 0.08 }
 
-    return { body, wing }
+    return { body, wing, wingLeft, wingRight, noseTip }
 end
 
 ---@param player PlayerInstance
@@ -202,10 +229,14 @@ end
 ---@param player PlayerInstance
 ---@param layers Layers
 function Player.drawShip(player, layers)
+    ensureImagesLoaded()
     local flashBright = Player.isInvulnerable(player) and (math.floor(Time.get() * 10) % 2 == 0)
 
     layers.scene:add(function()
-        local img = Player.currentImage
+        local img = Player.currentImage or Player.images.middle
+        if not img then
+            return
+        end
         local iw, ih = img:getWidth(), img:getHeight()
         local s = player.size / math.max(iw, ih) * 3
         love.graphics.setColor(1, 1, 1, 1)
@@ -218,7 +249,10 @@ function Player.drawShip(player, layers)
         love.graphics.setColor(1, 1, 1, 1)
     end)
     layers.emit:add(function()
-        local img = Player.currentImage
+        local img = Player.currentImage or Player.images.middle
+        if not img then
+            return
+        end
         local iw, ih = img:getWidth(), img:getHeight()
         local s = player.size / math.max(iw, ih) * 3
         love.graphics.setColor(0, 0, 0, 1)

@@ -315,7 +315,7 @@ function Enemies.getCollisionCircles(enemy)
         {
             x = enemy.x,
             y = enemy.y,
-            r = enemy.size * 0.8
+            r = enemy.size * 1.0
         }
     }
 end

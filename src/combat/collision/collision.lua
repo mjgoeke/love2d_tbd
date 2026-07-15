@@ -92,7 +92,7 @@ end
 
 -- Player projectiles vs enemy projectiles (blow up enemy shots)
 function Collision.checkProjectilesEnemyProjectiles(weapon, weaponState, Enemies, onProjectileDestroyed)
-    local playerProjectiles = weaponState.projectiles
+    local playerProjectiles = weaponState.projectiles or {}
     local enemyProjectiles = Enemies.getProjectiles()
     Collision.checkCollision(
         playerProjectiles,
@@ -130,7 +130,7 @@ function Collision.checkPlayerRocks(player, rocks, onCollision)
 end
 
 function Collision.checkProjectilesRocks(weapon, weaponState, rocks, onRockDestroyed, onRockHit)
-    local projectiles = weaponState.projectiles
+    local projectiles = weaponState.projectiles or {}
     Collision.checkCollision(
         projectiles,
         rocks,
@@ -159,7 +159,7 @@ end
 
 -- Check player weapon projectiles vs enemy ships
 function Collision.checkProjectilesEnemies(weapon, weaponState, Enemies, onEnemyDestroyed)
-    local projectiles = weaponState.projectiles
+    local projectiles = weaponState.projectiles or {}
     local enemyList = Enemies.getEnemies()
     Collision.checkCollision(
         projectiles,
