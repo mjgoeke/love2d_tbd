@@ -2,6 +2,7 @@ local Laser = {}
 
 local Config = require("config")
 local Input = require("input")
+local Trail = require("trail")
 
 ---@class LaserState
 ---@field projectiles table[]
@@ -88,6 +89,7 @@ function Laser.update(state, player, dt)
     -- Move projectiles
     for i = #state.projectiles, 1, -1 do
         local p = state.projectiles[i]
+        Trail.recordInline(p, 4)
         p.x = p.x + p.vx * dt
         p.y = p.y + p.vy * dt
         
@@ -109,8 +111,18 @@ end
 ---@param state LaserState
 function Laser.draw(state)
     local cfg = LEVELS[state.level]
-    love.graphics.setColor(cfg.color)
     for _, p in ipairs(state.projectiles) do
+        -- Trail ghosts
+        Trail.drawInline(p, function(tx, ty, alpha)
+            love.graphics.setColor(cfg.color[1], cfg.color[2], cfg.color[3], alpha)
+            love.graphics.push()
+            love.graphics.translate(tx + p.w / 2, ty + p.h / 2)
+            love.graphics.rotate(math.atan2(p.vx, -p.vy))
+            love.graphics.rectangle("fill", -p.w / 2, -p.h / 2, p.w, p.h)
+            love.graphics.pop()
+        end)
+        -- Main projectile
+        love.graphics.setColor(cfg.color)
         love.graphics.push()
         love.graphics.translate(p.x + p.w / 2, p.y + p.h / 2)
         love.graphics.rotate(math.atan2(p.vx, -p.vy))

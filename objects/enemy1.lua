@@ -2,6 +2,7 @@ local Enemies = {}
 
 local Config = require("config")
 local Rocks = require("objects.rocks")
+local Trail = require("trail")
 
 ---@class Enemy1Instance
 ---@field x number
@@ -193,6 +194,7 @@ function Enemies.update(enemies_unused, player, rocks, dt)
     -- Update projectiles
     for i = #projectiles, 1, -1 do
         local p = projectiles[i]
+        Trail.recordInline(p, 5)
         p.x = p.x + p.vx * dt
         p.y = p.y + p.vy * dt
         p.time = p.time + dt
@@ -292,6 +294,10 @@ function Enemies.draw(layers)
     end
     for _, p in ipairs(projectiles) do
         layers.scene:add(function()
+            Trail.drawInline(p, function(tx, ty, alpha)
+                love.graphics.setColor(1, 0.5, 0.2, alpha)
+                love.graphics.circle("fill", tx, ty, p.size * 0.8)
+            end)
             drawProjectile(p)
         end)
     end
