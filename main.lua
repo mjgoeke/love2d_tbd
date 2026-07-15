@@ -1,161 +1,110 @@
-player = { x = 400, y = 500, size = 30, speed = 300, health = 100, dx = 0 }
-rocks = {}
-spawnTimer = 0
-score = 0
-screenShake_ = { time = 0, strength = 0, dx = 0, dy = 0, updateCounter = 0 }
-overallRate = 1
+local Player = require("player")
+local Rocks = require("rocks")
+local Effects = require("effects")
+local Collision = require("collision")
+local UI = require("ui")
+local Laser = require("weapons.laser")
+
+local player
+local rocks
+local score
+local gameOver
+
+-- Virtual resolution (game designs to this)
+local GAME_WIDTH = 800
+local GAME_HEIGHT = 600
+local canvas
+local scale = 1
+local offsetX = 0
+local offsetY = 0
+
+local function updateScale()
+    local windowW, windowH = love.graphics.getDimensions()
+    scale = math.min(windowW / GAME_WIDTH, windowH / GAME_HEIGHT)
+    offsetX = (windowW - GAME_WIDTH * scale) / 2
+    offsetY = (windowH - GAME_HEIGHT * scale) / 2
+end
 
 function love.load()
-    love.window.setMode(800, 600)
+    love.window.setMode(1280, 720, {
+        resizable = true,
+        vsync = 1,
+        minwidth = 800,
+        minheight = 600
+    })
+    canvas = love.graphics.newCanvas(GAME_WIDTH, GAME_HEIGHT)
+    updateScale()
     math.randomseed(os.time())
-    playerImages = {
-        middle = love.graphics.newImage("player_b_m.png"),
-        left1 = love.graphics.newImage("player_b_l1.png"),
-        left2 = love.graphics.newImage("player_b_l2.png"),
-        right1 = love.graphics.newImage("player_b_r1.png"),
-        right2 = love.graphics.newImage("player_b_r2.png")
-    }
-    playerImage = playerImages.middle
+    Player.load(Laser)
     startGame()
 end
 
-function startGame()
-    player = {
-        x = 400,
-        y = 500,
-        size = 30,
-        speed = 300,
-        health = 100,
-        dx = 0,
-        maxDx = 400,
-        acceleration = 1200
-    }
+function love.resize(w, h)
+    updateScale()
+end
 
-    overallRate = 1
-    rocks = {}
+function startGame()
+    player = Player.create()
+    rocks = Rocks.reset()
+    Effects.reset()
     score = 0
-    spawnTimer = 0
-    screenShake = { time = 0, strength = 0, dx = 0, dy = 0, updateCounter = 0 }
     gameOver = false
 end
 
 function love.update(dt)
     if gameOver then return end
+    
     score = score + dt
-    screenShake_.time = math.max(0, screenShake_.time - dt)
-    screenShake_.updateCounter = (screenShake_.updateCounter + 1) % 5
+    Effects.update(dt)
+    Player.update(player, dt)
+    Rocks.update(rocks, dt)
     
-    if love.keyboard.isDown("up") then
-        player.y = player.y - player.speed * dt
-    end
+    Collision.checkPlayerRocks(player, rocks, function(rock, index)
+        player.health = player.health - rock.speed * 0.1
+        Effects.shakeScreen(1, rock.speed * 0.05)
+        
+        if player.health <= 0 then
+            gameOver = true
+        end
+    end)
     
-    -- Handle horizontal velocity
-    if love.keyboard.isDown("left") then
-        player.dx = math.max(-player.maxDx, player.dx - player.acceleration * dt)
-    elseif love.keyboard.isDown("right") then
-        player.dx = math.min(player.maxDx, player.dx + player.acceleration * dt)
-    else
-        -- Decelerate when no key is pressed
-        if player.dx > 0 then
-            player.dx = math.max(0, player.dx - player.acceleration * dt * 0.99)
-        elseif player.dx < 0 then
-            player.dx = math.min(0, player.dx + player.acceleration * dt * 0.99)
-        end
+    -- Projectile vs rock collisions
+    if player.weaponState then
+        Collision.checkProjectilesRocks(player.weapon, player.weaponState, rocks)
     end
-    
-    -- Apply velocity
-    player.x = player.x + player.dx * dt
-    
-    -- Update player image based on velocity
-    local dxPercent = math.abs(player.dx) / player.maxDx
-    if player.dx < -0.1 * player.maxDx then
-        if dxPercent > 0.6 then
-            playerImage = playerImages.left2
-        else
-            playerImage = playerImages.left1
-        end
-    elseif player.dx > 0.1 * player.maxDx then
-        if dxPercent > 0.6 then
-            playerImage = playerImages.right2
-        else
-            playerImage = playerImages.right1
-        end
-    else
-        playerImage = playerImages.middle
-    end
-
-    spawnTimer = spawnTimer - dt
-    if spawnTimer <= 0 then
-        table.insert(rocks, {
-            x = math.random(0, 800),
-            y = -20,
-            size = 20,
-            speed = math.random(100, 300)
-        })
-        spawnTimer = 0.3
-    end
-
-    for i, rock in ipairs(rocks) do
-        rock.y = rock.y + rock.speed * dt
-    end
-
-    for i, rock in ipairs(rocks) do
-        if checkCollision(player, rock) then
-            player.health = (player.health) - rock.speed * 0.1
-            shakeScreen(1, rock.speed * 0.05)
-            table.remove(rocks, i)
-
-            if player.health <= 0 then
-                gameOver = true
-            end
-        end
-    end
-
 end
 
 function love.draw()
+    -- Draw everything to the canvas at virtual resolution
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0, 0, 0)
+    
     love.graphics.push()
-
-    if not gameOver and screenShake_.time > 0 and screenShake_.updateCounter == 0 then
-        local d = screenShake_.strength * math.min(screenShake_.time * 10, 1)
-        screenShake_.dx = math.random(-d, d)
-        screenShake_.dy = math.random(-d, d)
+    
+    if not gameOver then
+        Effects.applyShake()
     end
-    if not gameOver and screenShake_.time > 0 then
-        love.graphics.translate(screenShake_.dx, screenShake_.dy)
-    end
-
-    love.graphics.draw(playerImage, player.x, player.y)
-    for i, rock in ipairs(rocks) do
-        love.graphics.rectangle("fill", rock.x, rock.y, rock.size, rock.size)
-    end
-
+    
+    Player.draw(player)
+    Rocks.draw(rocks)
+    
     love.graphics.pop()
-
-
-    love.graphics.print("Score: " .. math.floor(score), 10, 10)
-    love.graphics.print("Health: " .. player.health, 10, 30)
-   
+    
+    UI.drawHUD(score, player.health)
+    
     if gameOver then
-        love.graphics.print("Game Over - Press R to Restart", 250, 300)
+        UI.drawGameOver()
     end
-
+    
+    love.graphics.setCanvas()
+    
+    -- Draw scaled canvas with letterboxing
+    love.graphics.clear(0, 0, 0)
+    love.graphics.draw(canvas, offsetX, offsetY, 0, scale, scale)
 end
 
 function love.keypressed(key)
     if gameOver and key == "r" then
         startGame()
     end
-end
-
-function shakeScreen(time, strength)
-    screenShake_.time = time
-    screenShake_.strength = strength
-end
-
-function checkCollision(a, b)
-    return a.x < b.x + b.size and
-           b.x < a.x + a.size and
-           a.y < b.y + b.size and
-           b.y < a.y + a.size
 end
