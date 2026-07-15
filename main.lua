@@ -11,6 +11,7 @@ local RadialLaser = require("weapons.radial_laser")
 local Powerups = require("powerups")
 local Debug = require("debugdraw")
 local Config = require("config")
+local push = require("lib.push")
 
 local player
 local rocks
@@ -25,19 +26,20 @@ local musicState = "none"
 -- Virtual resolution (game designs to this)
 local GAME_WIDTH = Config.GAME_WIDTH
 local GAME_HEIGHT = Config.GAME_HEIGHT
-local canvas
-local scale = 1
-local offsetX = 0
-local offsetY = 0
-
-local function updateScale()
-    local windowW, windowH = love.graphics.getDimensions()
-    scale = math.min(windowW / GAME_WIDTH, windowH / GAME_HEIGHT)
-    offsetX = (windowW - GAME_WIDTH * scale) / 2
-    offsetY = (windowH - GAME_HEIGHT * scale) / 2
-end
 
 function love.load()
+    -- Use nearest for push's canvases (sharp pixel upscale)
+    love.graphics.setDefaultFilter("nearest", "nearest")
+    -- Get desktop resolution for fullscreen-like borderless window
+    local desktopW, desktopH = love.window.getDesktopDimensions()
+    push:setupScreen(GAME_WIDTH, GAME_HEIGHT, desktopW, desktopH, {
+        fullscreen = true,
+        resizable = false,
+        vsync = 1,
+        canvas = true,
+        pixelperfect = false
+    })
+    -- Switch to linear for game assets (sprites, etc.)
     love.graphics.setDefaultFilter("linear", "linear")
     -- Wrap newImage to auto-enable mipmaps with sharpness bias of 1
     local _origNewImage = love.graphics.newImage
@@ -46,17 +48,6 @@ function love.load()
         img:setMipmapFilter("linear", 2)
         return img
     end
-    love.window.setMode(0, 0, {
-        resizable = false,
-        vsync = true,
-        minwidth = 800,
-        minheight = 600,
-        borderless = true
-    })
-    love.window.maximize()
-    canvas = love.graphics.newCanvas(GAME_WIDTH, GAME_HEIGHT)--, {msaa = 4})
-    canvas:setFilter("nearest", "nearest")
-    updateScale()
     math.randomseed(os.time())
     Rocks.load()
     Enemy1.load()
@@ -72,7 +63,7 @@ function love.load()
 end
 
 function love.resize(w, h)
-    updateScale()
+    push:resize(w, h)
 end
 
 function startGame()
@@ -201,9 +192,7 @@ function love.update(dt)
 end
 
 function love.draw()
-    -- Draw everything to the canvas at virtual resolution
-    love.graphics.setCanvas(canvas)
-    love.graphics.clear(0, 0, 0)
+    push:start()
     
     love.graphics.push()
     
@@ -236,11 +225,7 @@ function love.draw()
         UI.drawPaused()
     end
     
-    love.graphics.setCanvas()
-    
-    -- Draw scaled canvas with letterboxing
-    love.graphics.clear(0, 0, 0)
-    love.graphics.draw(canvas, offsetX, offsetY, 0, scale, scale)
+    push:finish()
 end
 
 function love.keypressed(key)
