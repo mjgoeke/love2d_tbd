@@ -3,7 +3,7 @@ local Beam = require("src.combat.weapons.beam")
 
 local Config = require("src.core.config.config")
 local ExhaustParticleSystem = require("src.entities.player.exhaust_particle_system")
-local loadImagePair = require("src.shared.image_loader")
+local Time = require("src.shared.time")
 
 local controlModes = {
     dualStick = require("src.entities.player.controls_dualstick"),
@@ -11,9 +11,7 @@ local controlModes = {
 }
 
 Player.images = {}
-Player.emitImages = {}
 Player.currentImage = nil
-Player.currentEmitImage = nil
 Player.controlMode = "dualStick"
 
 local defaultWeapon = Beam
@@ -27,10 +25,9 @@ function Player.load(weapon)
         right2 = "assets/player/player_b_r2.png",
     }
     for key, path in pairs(names) do
-        Player.images[key], Player.emitImages[key] = loadImagePair(path)
+        Player.images[key] = love.graphics.newImage(path)
     end
     Player.currentImage = Player.images.middle
-    Player.currentEmitImage = Player.emitImages.middle
     ExhaustParticleSystem.load()
     defaultWeapon = weapon
 end
@@ -100,22 +97,17 @@ function Player.update(player, dt)
     if strafe < -0.1 then
         if strafe < -0.6 then
             Player.currentImage = Player.images.left2
-            Player.currentEmitImage = Player.emitImages.left2
         else
             Player.currentImage = Player.images.left1
-            Player.currentEmitImage = Player.emitImages.left1
         end
     elseif strafe > 0.1 then
         if strafe > 0.6 then
             Player.currentImage = Player.images.right2
-            Player.currentEmitImage = Player.emitImages.right2
         else
             Player.currentImage = Player.images.right1
-            Player.currentEmitImage = Player.emitImages.right1
         end
     else
         Player.currentImage = Player.images.middle
-        Player.currentEmitImage = Player.emitImages.middle
     end
 
     -- Update exhaust particles
@@ -197,17 +189,28 @@ end
 ---@param player PlayerInstance
 ---@param layers Layers
 function Player.drawShip(player, layers)
+    local flashBright = Player.isInvulnerable(player) and (math.floor(Time.get() * 10) % 2 == 0)
+
     layers.scene:add(function()
         local img = Player.currentImage
         local iw, ih = img:getWidth(), img:getHeight()
         local s = player.size / math.max(iw, ih) * 3
+        love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(img, player.x, player.y, player.angle, s, s, iw / 2, ih / 2)
+        if (flashBright) then
+            love.graphics.setBlendMode("add")
+            love.graphics.draw(img, player.x, player.y, player.angle, s, s, iw / 2, ih / 2)
+            love.graphics.setBlendMode("alpha")
+        end
+        love.graphics.setColor(1, 1, 1, 1)
     end)
     layers.emit:add(function()
-        local img = Player.currentEmitImage
+        local img = Player.currentImage
         local iw, ih = img:getWidth(), img:getHeight()
         local s = player.size / math.max(iw, ih) * 3
+        love.graphics.setColor(0, 0, 0, 1)
         love.graphics.draw(img, player.x, player.y, player.angle, s, s, iw / 2, ih / 2)
+        love.graphics.setColor(1, 1, 1, 1)
     end)
 end
 

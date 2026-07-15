@@ -14,6 +14,7 @@ local Config = require("src.core.config.config")
 local Renderer = require("src.rendering.renderer")
 local push = require("lib.push")
 local Input = require("src.core.input.input")
+local Time = require("src.shared.time")
 
 require("lib.lurker").update()
 
@@ -58,6 +59,7 @@ function love.load()
         return img
     end
     math.randomseed(os.time())
+    Time.reset()
     Input.load()
     Rocks.load()
     Enemy1.load()
@@ -121,6 +123,7 @@ end
 
 function love.update(dt)
     Input.update()
+    Time.update(dt)
 
     if not gameOver and Input.pressed("pause") and pausedCooldown <= 0 then
         pausedCooldown = 0.5
@@ -208,6 +211,7 @@ function love.update(dt)
     Powerups.checkCollection(player)
 end
 
+---@diagnostic disable-next-line: duplicate-set-field
 function love.draw()
     push:start()
 

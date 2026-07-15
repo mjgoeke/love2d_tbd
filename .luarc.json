@@ -8,10 +8,12 @@
     "workspace": {
         "checkThirdParty": "ApplyInMemory",
         "library": [
-            "${3rd}/love2d/library"
+            "${3rd}/love2d/library",
+            "${workspaceFolder}/lib"
         ]
     },
     "diagnostics": {
-        "globals": ["love"]
+        "globals": ["love"],
+        "libraryFiles": "Disable"
     }
 }
