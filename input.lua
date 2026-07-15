@@ -3,9 +3,10 @@ local baton = require("lib.baton")
 local Input = {}
 
 local input
+local joystick
 
 function Input.load()
-    local joystick = love.joystick.getJoysticks()[1]
+    joystick = love.joystick.getJoysticks()[1]
     input = baton.new({
         controls = {
             left  = { "key:left",  "key:a", "axis:leftx-", "button:dpleft"  },
@@ -31,6 +32,10 @@ function Input.load()
     })
 end
 
+local function supportsVibration()
+    return joystick and joystick:isConnected() and joystick:isVibrationSupported()
+end
+
 function Input.update()
     input:update()
 end
@@ -49,6 +54,18 @@ end
 
 function Input.get(control)
     return input:get(control)
+end
+
+function Input.vibrate(leftMotor, rightMotor, duration)
+    if not supportsVibration() then return false end
+    joystick:setVibration(leftMotor or 0, rightMotor or 0, duration)
+    return true
+end
+
+function Input.stopVibration()
+    if not supportsVibration() then return false end
+    joystick:setVibration(0, 0)
+    return true
 end
 
 return Input

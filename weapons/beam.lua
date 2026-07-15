@@ -41,6 +41,15 @@ local COOLDOWN_TIME = 0.5   -- seconds before beam can fire again
 local beamSFX = nil
 local beamStopSFX = nil
 
+local RUMBLE_FIRE = 0.02
+local RUMBLE_FIRE_TIME = 0.02
+local RUMBLE_START = 0.2
+local RUMBLE_START_TIME = 0.02
+local RUMBLE_STOP = 0.2
+local RUMBLE_STOP_TIME = 0.02
+local RUMBLE_OVERHEAT = 0.55
+local RUMBLE_OVERHEAT_TIME = 0.015
+
 function Beam.load()
     beamSFX = love.audio.newSource("assets/sfx/beam.wav", "static")
     beamSFX:setVolume(0.5)
@@ -113,11 +122,15 @@ function Beam.update(state, player, dt)
             state.holdTimer = 0
             BulletManager.clear(state.bullets)
             state.trail:reset()
+            Input.vibrate(RUMBLE_START, RUMBLE_START, RUMBLE_START_TIME)
             if beamSFX then
                 beamSFX:stop()
                 beamSFX:play()
             end
         end
+
+        -- Keep a light continuous rumble while firing.
+        Input.vibrate(RUMBLE_FIRE, RUMBLE_FIRE, RUMBLE_FIRE_TIME)
 
         -- Record beam origin for trail
         state.trail:record(player.x, player.y, state.playerAngle)
@@ -128,6 +141,7 @@ function Beam.update(state, player, dt)
             -- Overheated: force stop and start cooldown
             state.overheated = true
             state.cooldownTimer = COOLDOWN_TIME
+            Input.vibrate(RUMBLE_OVERHEAT, RUMBLE_OVERHEAT, RUMBLE_OVERHEAT_TIME)
             if beamSFX then
                 beamSFX:stop()
                 if beamStopSFX then
@@ -198,6 +212,7 @@ function Beam.update(state, player, dt)
         if state.firing then
             -- Start cooldown when releasing normally too
             state.cooldownTimer = COOLDOWN_TIME
+            Input.vibrate(RUMBLE_STOP, RUMBLE_STOP, RUMBLE_STOP_TIME)
         end
         state.firing = false
         state.focused = false
