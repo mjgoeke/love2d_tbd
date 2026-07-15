@@ -6,6 +6,7 @@ local BulletManager = require("src.combat.projectiles.bullet_manager")
 
 ---@class LaserState
 ---@field bullets BulletStore
+---@field projectiles table[]
 ---@field cooldown number
 ---@field autofire boolean
 ---@field level number
@@ -62,11 +63,12 @@ end
 
 Laser.maxLevel = #LEVELS
 
----@param player PlayerInstance
 ---@return LaserState
-function Laser.create(player)
+function Laser.create()
+    local bullets = BulletManager.create()
     return {
-        bullets = BulletManager.create(),
+        bullets = bullets,
+        projectiles = BulletManager.list(bullets),
         cooldown = 0,
         autofire = true,
         level = 2
@@ -131,7 +133,7 @@ end
 
 ---@param state LaserState
 function Laser.getProjectiles(state)
-    return BulletManager.list(state.bullets)
+    return state.projectiles
 end
 
 ---@param state LaserState

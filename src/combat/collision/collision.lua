@@ -2,8 +2,15 @@ local Rocks = require("src.entities.hazards.rocks")
 local Player = require("src.entities.player.player")
 local Collision = {}
 
+---@class CircleCollider
+---@field x number
+---@field y number
+---@field r number
+
 local PI = math.pi
 
+---@param a CircleCollider
+---@param b CircleCollider
 local function circleOverlap(a, b)
     local dx = a.x - b.x
     local dy = a.y - b.y
@@ -29,26 +36,6 @@ local function getProjectileCircles(projectile)
     return { Collision.getProjectileCircle(projectile) }
 end
 
--- Player projectiles vs enemy projectiles (blow up enemy shots)
-function Collision.checkProjectilesEnemyProjectiles(weapon, weaponState, Enemies, onProjectileDestroyed)
-    local playerProjectiles = weapon.getProjectiles(weaponState)
-    local enemyProjectiles = Enemies.getProjectiles()
-    Collision.checkCollision(
-        playerProjectiles,
-        enemyProjectiles,
-        getProjectileCircles,
-        Enemies.getProjectileCollisionCircles,
-        function(_, enemyProjectile, projectileIndex, enemyProjectileIndex)
-            Enemies.removeProjectile(enemyProjectileIndex)
-            if onProjectileDestroyed then
-                onProjectileDestroyed(enemyProjectile)
-            end
-            weapon.removeProjectile(weaponState, projectileIndex)
-            return true
-        end
-    )
-end
-
 local function circlesOverlap(circlesA, circlesB)
     for _, circleA in ipairs(circlesA) do
         for _, circleB in ipairs(circlesB) do
@@ -66,6 +53,9 @@ end
 ---@param getCirclesB fun(b: table): table[]
 ---@param onCollision fun(a: table, b: table, indexA: number, indexB: number): boolean?
 function Collision.checkCollision(listA, listB, getCirclesA, getCirclesB, onCollision)
+    if not listA or not listB then
+        return
+    end
     for i = #listA, 1, -1 do
         local a = listA[i]
         local circlesA = getCirclesA(a)
@@ -79,6 +69,45 @@ function Collision.checkCollision(listA, listB, getCirclesA, getCirclesB, onColl
             end
         end
     end
+end
+
+---@param list1 CircleCollider[]
+---@param list2 CircleCollider[]
+---@param onHit fun(a: CircleCollider, b: CircleCollider): boolean?
+function Collision.checkPairs(list1, list2, onHit)
+    for i = #list1, 1, -1 do
+        local a = list1[i]
+        for j = #list2, 1, -1 do
+            local b = list2[j]
+            if circleOverlap(a, b) then
+                local stop = onHit(a, b)
+                if stop then
+                    break
+                end
+            end
+        end
+    end
+end
+
+
+-- Player projectiles vs enemy projectiles (blow up enemy shots)
+function Collision.checkProjectilesEnemyProjectiles(weapon, weaponState, Enemies, onProjectileDestroyed)
+    local playerProjectiles = weaponState.projectiles
+    local enemyProjectiles = Enemies.getProjectiles()
+    Collision.checkCollision(
+        playerProjectiles,
+        enemyProjectiles,
+        getProjectileCircles,
+        Enemies.getProjectileCollisionCircles,
+        function(_, enemyProjectile, projectileIndex, enemyProjectileIndex)
+            Enemies.removeProjectile(enemyProjectileIndex)
+            if onProjectileDestroyed then
+                onProjectileDestroyed(enemyProjectile)
+            end
+            weapon.removeProjectile(weaponState, projectileIndex)
+            return true
+        end
+    )
 end
 
 ---@param player PlayerInstance
@@ -101,7 +130,7 @@ function Collision.checkPlayerRocks(player, rocks, onCollision)
 end
 
 function Collision.checkProjectilesRocks(weapon, weaponState, rocks, onRockDestroyed, onRockHit)
-    local projectiles = weapon.getProjectiles(weaponState)
+    local projectiles = weaponState.projectiles
     Collision.checkCollision(
         projectiles,
         rocks,
@@ -130,7 +159,7 @@ end
 
 -- Check player weapon projectiles vs enemy ships
 function Collision.checkProjectilesEnemies(weapon, weaponState, Enemies, onEnemyDestroyed)
-    local projectiles = weapon.getProjectiles(weaponState)
+    local projectiles = weaponState.projectiles
     local enemyList = Enemies.getEnemies()
     Collision.checkCollision(
         projectiles,

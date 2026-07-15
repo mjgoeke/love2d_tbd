@@ -6,6 +6,7 @@ local BulletManager = require("src.combat.projectiles.bullet_manager")
 
 ---@class RadialLaserState
 ---@field bullets BulletStore
+---@field projectiles table[]
 ---@field cooldown number
 ---@field autofire boolean
 ---@field level number
@@ -60,11 +61,12 @@ end
 
 RadialLaser.maxLevel = #LEVELS
 
----@param player PlayerInstance
 ---@return RadialLaserState
-function RadialLaser.create(player)
+function RadialLaser.create()
+    local bullets = BulletManager.create()
     return {
-        bullets = BulletManager.create(),
+        bullets = bullets,
+        projectiles = BulletManager.list(bullets),
         cooldown = 0,
         autofire = true,
         level = 1
@@ -129,7 +131,7 @@ end
 
 ---@param state RadialLaserState
 function RadialLaser.getProjectiles(state)
-    return BulletManager.list(state.bullets)
+    return state.projectiles
 end
 
 ---@param state RadialLaserState

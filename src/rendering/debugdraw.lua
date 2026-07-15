@@ -71,7 +71,7 @@ end
 function Debug.drawProjectiles(weapon, weaponState)
     if not showBoxes then return end
     if not weapon or not weaponState then return end
-    local projectiles = weapon.getProjectiles(weaponState)
+    local projectiles = weaponState.projectiles
     for _, proj in ipairs(projectiles) do
         local c = Collision.getProjectileCircle(proj)
         drawCircle(c.x, c.y, c.r)

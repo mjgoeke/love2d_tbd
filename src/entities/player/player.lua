@@ -32,7 +32,7 @@ function Player.load(weapon)
     defaultWeapon = weapon
 end
 
----@alias WeaponModule {create: (fun(player: PlayerInstance): WeaponState), update: (fun(state: WeaponState, player: PlayerInstance, dt: number)), fire: (fun(state: WeaponState, player: PlayerInstance)), draw: (fun(state: WeaponState)), getProjectiles: (fun(state: WeaponState): table[]), removeProjectile: (fun(state: WeaponState, i: number))}
+---@alias WeaponModule {create: (fun(): WeaponState), update: (fun(state: WeaponState, player: PlayerInstance, dt: number)), fire: (fun(state: WeaponState, player: PlayerInstance)), draw: (fun(state: WeaponState)), removeProjectile: (fun(state: WeaponState, i: number))}
 ---@alias WeaponState BeamState|LaserState|RadialLaserState
 
 ---@class PlayerInstance
@@ -70,7 +70,7 @@ function Player.create()
         invulnTimers = {},
         invulnFlags = {},
     }
-    p.weaponState = p.weapon.create(p)
+    p.weaponState = p.weapon.create()
     return p
 end
 
@@ -169,8 +169,8 @@ function Player.getCollisionCircles(player)
     local s = player.size * 2.5
     local cx, cy = player.x, player.y
 
-    local body = { x = cx, y = cy - s * 0.05, r = s * 0.16 }
-    local wing = { x = cx, y = cy + s * 0.12, r = s * 0.22 }
+    local body = { x = cx, y = cy - s * 0.05, r = s * 0.2 }
+    local wing = { x = cx, y = cy + s * 0.12, r = s * 0.3 }
 
     return { body, wing }
 end

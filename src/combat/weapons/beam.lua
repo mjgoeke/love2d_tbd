@@ -6,6 +6,7 @@ local BulletManager = require("src.combat.projectiles.bullet_manager")
 
 ---@class BeamState
 ---@field bullets BulletStore
+---@field projectiles table[]
 ---@field firing boolean
 ---@field focusTimer number
 ---@field focused boolean
@@ -55,12 +56,13 @@ function Beam.load()
     beamStopSFX:setVolume(0.1)
 end
 
----@param player PlayerInstance
 ---@return BeamState
-function Beam.create(player)
+function Beam.create()
+    local bullets = BulletManager.create()
     local state
     state = {
-        bullets = BulletManager.create(),
+        bullets = bullets,
+        projectiles = BulletManager.list(bullets),
         firing = false,
         focusTimer = 0,    -- counts up to FOCUS_TIME
         focused = false,   -- true once narrowing animation is complete
@@ -105,7 +107,8 @@ function Beam.update(state, player, dt)
             state.focusTimer = 0
             state.focused = false
             state.holdTimer = 0
-            BulletManager.clear(state.bullets)
+            state.projectiles = {}
+            state.bullets.items = state.projectiles
             Input.vibrate(RUMBLE_START, RUMBLE_START, RUMBLE_START_TIME)
             if beamSFX then
                 beamSFX:stop()
@@ -134,7 +137,8 @@ function Beam.update(state, player, dt)
             state.focused = false
             state.focusTimer = 0
             state.holdTimer = 0
-            BulletManager.clear(state.bullets)
+            state.projectiles = {}
+            state.bullets.items = state.projectiles
             return
         end
 
@@ -181,7 +185,8 @@ function Beam.update(state, player, dt)
                 damage = scaledDamage * dt * 60
             }
         end
-        BulletManager.set(state.bullets, beamProjectiles)
+        state.projectiles = beamProjectiles
+        state.bullets.items = state.projectiles
     else
         if state.firing and beamSFX then
             beamSFX:stop()
@@ -199,7 +204,8 @@ function Beam.update(state, player, dt)
         state.focused = false
         state.focusTimer = 0
         state.holdTimer = 0
-        BulletManager.clear(state.bullets)
+        state.projectiles = {}
+        state.bullets.items = state.projectiles
     end
 end
 
@@ -244,7 +250,7 @@ end
 
 ---@param state BeamState
 function Beam.getProjectiles(state)
-    return BulletManager.list(state.bullets)
+    return state.projectiles
 end
 
 function Beam.removeProjectile(state, i)
