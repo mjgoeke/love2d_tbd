@@ -266,6 +266,21 @@ function love.draw()
 
     Renderer.drawWorld()
 
+    -- Debug status bar along the top
+    local mbOn = Renderer.isMotionBlurEnabled()
+    local mbDbg = Renderer.isMotionBlurDebug()
+    local mbStr = Renderer.getMotionBlurStrength()
+    local status = string.format(
+        "MotionBlur: %s  |  Debug: %s  |  Strength: %.1f",
+        mbOn and "ON" or "OFF",
+        mbDbg and "ON" or "OFF",
+        mbStr
+    )
+    love.graphics.setColor(0, 0, 0, 0.6)
+    love.graphics.rectangle("fill", 0, 0, GAME_WIDTH, 14)
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.print(status, 80, 2)
+
     UI.drawHUD(math.floor(score), math.floor(player.health))
     Debug.drawFPS()
 

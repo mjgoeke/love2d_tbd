@@ -17,16 +17,13 @@ local scene, emission, blurTemp
 local blurShader
 local BLOOM_INTENSITY = 1  -- number of additive passes (higher = brighter bloom)
 
--- Motion-blur state (accumulation buffer, purely post-process)
-local prevFrames = {}           -- ring buffer of history canvases
-local HISTORY_COUNT = 6        -- number of past frames to track
-local historyIndex  = 0         -- current write position in ring buffer
-local historyFilled = 0         -- how many history slots contain valid data
-local motionBlurTemp
-local motionBlurEnabled    = false
-local motionBlurDebug      = false  -- when true, skip the sharp frame to see only ghosts
-local MOTION_BLUR_BASE_ALPHA = 0.1  -- opacity of the most recent ghost
-local MOTION_BLUR_ALPHA_STEP = MOTION_BLUR_BASE_ALPHA/HISTORY_COUNT  -- opacity drop per older layer
+-- Motion-blur state (optical-flow based, purely post-process)
+local prevFrame, velocityBuf, motionBlurTemp
+local motionEstimateShader, motionBlurShader, velocityDebugShader
+local motionBlurEnabled    = true
+local motionBlurDebug      = false
+local motionBlurFirstFrame = true
+local MOTION_BLUR_STRENGTH = 2.0
 
 function Renderer.init()
     Renderer.layers = {
@@ -41,12 +38,13 @@ function Renderer.init()
     blurShader = love.graphics.newShader("assets/shaders/blur.glsl")
 
     -- Motion blur resources
-    for i = 1, HISTORY_COUNT do
-        prevFrames[i] = love.graphics.newCanvas(GAME_W, GAME_H)
-    end
+    prevFrame      = love.graphics.newCanvas(GAME_W, GAME_H)
     motionBlurTemp = love.graphics.newCanvas(GAME_W, GAME_H)
-    historyIndex  = 0
-    historyFilled = 0
+    velocityBuf    = love.graphics.newCanvas(GAME_W, GAME_H, {format = "rgba16f"})
+    motionEstimateShader = love.graphics.newShader("assets/shaders/motion_estimate.glsl")
+    motionBlurShader     = love.graphics.newShader("assets/shaders/motion_blur.glsl")
+    velocityDebugShader  = love.graphics.newShader("assets/shaders/velocity_debug.glsl")
+    motionBlurFirstFrame = true
 end
 
 ---------------------------------------------------------------------------
@@ -98,56 +96,74 @@ function Renderer.applyBloom()
 end
 
 ---------------------------------------------------------------------------
--- 3b. Accumulation-buffer motion blur (post-process, toggle-able)
---     Draws history frames oldest-to-newest behind the current scene
---     with linearly decreasing opacity to leave smeary trails.
+-- 3b. Optical-flow motion blur (post-process, toggle-able)
+--     Pass 1 – estimate per-pixel velocity via Lucas-Kanade
+--     Pass 2 – directional blur along estimated vectors
 ---------------------------------------------------------------------------
 function Renderer.applyMotionBlur()
     if not motionBlurEnabled then return end
 
-    -- Push current scene into the ring buffer
-    historyIndex = (historyIndex % HISTORY_COUNT) + 1
-    love.graphics.setCanvas(prevFrames[historyIndex])
-    love.graphics.setBlendMode("replace", "premultiplied")
-    love.graphics.draw(scene, 0, 0)
-    love.graphics.setCanvas()
-    historyFilled = math.min(historyFilled + 1, HISTORY_COUNT)
-
-    -- Need at least 2 frames to show a trail
-    if historyFilled < 2 then return end
-
-    -- Build composite: start with a black canvas, paint history oldest→newest,
-    -- then the sharp current frame on top at full opacity.
+    -- Flatten scene onto an opaque copy for flow estimation
+    -- (scene has alpha=0 background, flow needs solid pixels)
     love.graphics.setCanvas(motionBlurTemp)
     love.graphics.clear(0, 0, 0, 1)
+    love.graphics.setBlendMode("alpha")
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(scene, 0, 0)
+    love.graphics.setCanvas()
 
-    local ghostCount = historyFilled - 1
-    for step = ghostCount, 1, -1 do
-        -- step = ghostCount is the oldest, step = 1 is the most recent ghost
-        local idx = ((historyIndex - 1 - step) % HISTORY_COUNT) + 1
-        local alpha = math.max(0, MOTION_BLUR_BASE_ALPHA - (step - 1) * MOTION_BLUR_ALPHA_STEP)
-        if alpha > 0 then
-            love.graphics.setBlendMode("alpha")
-            if motionBlurDebug then
-                love.graphics.setColor(1, 0, 1, alpha) -- magenta tint for debugging
-            else
-                love.graphics.setColor(1, 1, 1, alpha)
-            end
-            love.graphics.draw(prevFrames[idx], 0, 0)
-        end
+    -- First frame: seed the history buffer and skip the blur
+    if motionBlurFirstFrame then
+        motionBlurFirstFrame = false
+        love.graphics.setCanvas(prevFrame)
+        love.graphics.setBlendMode("replace", "premultiplied")
+        love.graphics.draw(motionBlurTemp, 0, 0)
+        love.graphics.setBlendMode("alpha")
+        love.graphics.setCanvas()
+        return
     end
 
-    -- Current frame on top (skip in debug mode to isolate ghosts)
-    --if not motionBlurDebug then
-        love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.setBlendMode("alpha")
+    -- Pass 1: estimate motion vectors (opaque scene vs prevFrame → velocityBuf)
+    love.graphics.setShader(motionEstimateShader)
+    motionEstimateShader:send("prevFrame", prevFrame)
+    motionEstimateShader:send("texelSize", {1.0 / GAME_W, 1.0 / GAME_H})
+    love.graphics.setCanvas(velocityBuf)
+    love.graphics.clear(0, 0, 0, 1)
+    love.graphics.setBlendMode("replace", "premultiplied")
+    love.graphics.draw(motionBlurTemp, 0, 0)
+    love.graphics.setShader()
+
+    -- Save current opaque frame for next frame's estimation
+    love.graphics.setCanvas(prevFrame)
+    love.graphics.setBlendMode("replace", "premultiplied")
+    love.graphics.draw(motionBlurTemp, 0, 0)
+
+    -- Pass 2: directional blur, or velocity visualisation in debug mode
+    if motionBlurDebug then
+        -- Debug: render velocity buffer as colour onto motionBlurTemp
+        love.graphics.setShader(velocityDebugShader)
+        velocityDebugShader:send("scale", 100.0)
+        love.graphics.setCanvas(motionBlurTemp)
+        love.graphics.clear(0, 0, 0, 1)
+        love.graphics.setBlendMode("replace", "premultiplied")
+        love.graphics.draw(velocityBuf, 0, 0)
+        love.graphics.setShader()
+    else
+        -- Normal: directional blur (opaque scene + velocityBuf → motionBlurTemp)
+        love.graphics.setShader(motionBlurShader)
+        motionBlurShader:send("velocityTex", velocityBuf)
+        motionBlurShader:send("strength", MOTION_BLUR_STRENGTH)
+        love.graphics.setCanvas(motionBlurTemp)
+        love.graphics.clear(0, 0, 0, 1)
+        love.graphics.setBlendMode("replace", "premultiplied")
         love.graphics.draw(scene, 0, 0)
-    --end
+        love.graphics.setShader()
+    end
 
     love.graphics.setBlendMode("alpha")
     love.graphics.setCanvas()
 
-    -- Swap so `scene` now holds the composited result
+    -- Swap so `scene` now holds the blurred result
     scene, motionBlurTemp = motionBlurTemp, scene
 end
 
@@ -157,8 +173,7 @@ end
 function Renderer.toggleMotionBlur()
     motionBlurEnabled = not motionBlurEnabled
     if motionBlurEnabled then
-        historyFilled = 0
-        historyIndex  = 0
+        motionBlurFirstFrame = true
     end
 end
 
@@ -168,6 +183,14 @@ end
 
 function Renderer.toggleMotionBlurDebug()
     motionBlurDebug = not motionBlurDebug
+end
+
+function Renderer.isMotionBlurDebug()
+    return motionBlurDebug
+end
+
+function Renderer.getMotionBlurStrength()
+    return MOTION_BLUR_STRENGTH
 end
 
 ---------------------------------------------------------------------------

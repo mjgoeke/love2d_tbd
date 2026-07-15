@@ -3,10 +3,10 @@ local Config = require("config")
 
 local Debug = {}
 
-local debugMode = 3;
+local debugMode = 0;
 local showFps = false
 local showBoxes = false
-local showMagnification = true
+local showMagnification = false
 local magnifyShader = nil
 
 function Debug.load()
