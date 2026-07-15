@@ -25,14 +25,15 @@ function Player.create()
         x = Config.GAME_WIDTH / 2,
         y = Config.GAME_HEIGHT * 0.83,
         size = 30 * Config.SCALE,
-        speed = 600 * Config.SCALE,
+        speed = 325 * Config.SCALE,
         health = 100,
         dx = 0,
         dy = 0,
         maxDx = 600 * Config.SCALE,
         acceleration = 5000 * Config.SCALE,
         weapon = defaultWeapon,
-        weaponState = nil
+        weaponState = nil,
+        angle = 0  -- rotation angle in radians (0 = facing up)
     }
     if p.weapon then
         p.weaponState = p.weapon.create(p)
@@ -56,14 +57,29 @@ function Player.update(player, dt)
     player.x = math.max(0, math.min(Config.GAME_WIDTH, player.x))
     player.y = math.max(0, math.min(Config.GAME_HEIGHT, player.y))
 
-    if mx < -0.1 then
-       if mx < -0.8 then
+    -- Update aim angle from right stick
+    local ax, ay = Input.get("aim")
+    if math.abs(ax) > 0 or math.abs(ay) > 0 then
+        local target = math.atan2(ax, -ay)
+        -- Shortest-path delta to avoid wraparound snap
+        local diff = (target - player.angle + math.pi) % (2 * math.pi) - math.pi
+        player.angle = player.angle + diff * .1
+    end
+
+    -- Determine banking based on movement relative to facing direction
+    -- Project movement onto the player's local right axis (perpendicular to angle)
+    local rightX = math.cos(player.angle)   -- right-pointing unit vector relative to facing
+    local rightY = math.sin(player.angle)
+    local strafe = mx * rightX + my * rightY  -- dot product: positive = moving right of facing dir
+
+    if strafe < -0.1 then
+        if strafe < -0.6 then
             Player.currentImage = Player.images.left2
         else
             Player.currentImage = Player.images.left1
         end
-    elseif mx > 0.1 then
-        if mx > 0.8 then
+    elseif strafe > 0.1 then
+        if strafe > 0.6 then
             Player.currentImage = Player.images.right2
         else
             Player.currentImage = Player.images.right1
@@ -86,7 +102,7 @@ function Player.draw(player)
     local img = Player.currentImage
     local iw, ih = img:getWidth(), img:getHeight()
     local s = player.size / math.max(iw, ih) * 3
-    love.graphics.draw(img, player.x, player.y, 0, s, s, iw / 2, ih / 2)
+    love.graphics.draw(img, player.x, player.y, player.angle, s, s, iw / 2, ih / 2)
 end
 
 return Player

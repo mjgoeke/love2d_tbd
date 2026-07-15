@@ -58,7 +58,7 @@ function love.load()
     Enemy2.load()
     Beam.load()
     playerCollideSFX = love.audio.newSource("assets/sfx/player_collide.wav", "static")
-    Player.load(RadialLaser)
+    Player.load(Beam)
     -- Load music
     musicIntro = love.audio.newSource("assets/music/mind_game.mp3", "static")
     musicLoop = musicIntro

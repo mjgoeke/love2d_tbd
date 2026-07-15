@@ -54,6 +54,7 @@ function Beam.update(state, player, dt)
     state.playerX = player.x
     state.playerY = player.y
     state.playerSize = player.size
+    state.playerAngle = player.angle or 0
 
     -- Tick cooldown
     if state.cooldownTimer > 0 then
@@ -115,18 +116,34 @@ function Beam.update(state, player, dt)
             end
         end
 
-        -- Always provide a 2px-wide hitbox while firing
-        local beamTop = 0
-        local beamBottom = player.y - player.size / 2
+        -- Subdivide beam into 40 slightly overlapping hitboxes along its length
+        local angle = player.angle or 0
+        local beamLength = (Config.GAME_WIDTH + Config.GAME_HEIGHT) * .707 
+        local sinA = math.sin(angle)
+        local cosA = math.cos(angle)
         local scaledDamage = DAMAGE + DAMAGE * state.level / 4
-        state.projectiles = {{
-            x = player.x - BEAM_MIN_WIDTH / 2,
-            y = beamTop,
-            w = BEAM_MIN_WIDTH,
-            h = beamBottom - beamTop,
-            size = BEAM_MIN_WIDTH,
-            damage = scaledDamage * dt
-        }}
+        local segments = 80
+        local overlap = 0
+        state.projectiles = {}
+        for i = 0, segments - 1 do
+            local t = i / segments
+            local sx = player.x + sinA * (t * beamLength)
+            local sy = player.y - cosA * (t * beamLength)
+            local ex = player.x + sinA * ((t + 1 / segments) * beamLength)
+            local ey = player.y - cosA * ((t + 1 / segments) * beamLength)
+            local bx = math.min(sx, ex) - BEAM_MIN_WIDTH / 2
+            local by = math.min(sy, ey) - BEAM_MIN_WIDTH / 2
+            local bw = math.abs(ex - sx) + BEAM_MIN_WIDTH
+            local bh = math.abs(ey - sy) + BEAM_MIN_WIDTH
+            state.projectiles[i + 1] = {
+                x = bx - overlap,
+                y = by - overlap,
+                w = bw + overlap * 2,
+                h = bh + overlap * 2,
+                size = BEAM_MIN_WIDTH,
+                damage = scaledDamage * dt
+            }
+        end
     else
         if state.firing and beamSFX then
             beamSFX:stop()
@@ -153,30 +170,34 @@ function Beam.draw(state)
     local px = state.playerX
     local py = state.playerY + state.playerSize * 0.75
     local pSize = state.playerSize
+    local angle = state.playerAngle or 0
 
     local t = state.focusTimer / FOCUS_TIME  -- 0 to 1
     local startWidth = pSize * 4
     local endWidth = BEAM_MIN_WIDTH
     local currentWidth = startWidth + (endWidth - startWidth) * t
 
-    local beamX = px
-    local beamTop = 0
-    local beamBottom = py - pSize / 2
+    local beamLength = py*2  -- length from player to edge of screen (approximate)
+
+    love.graphics.push()
+    love.graphics.translate(px, py - pSize / 2)
+    love.graphics.rotate(angle)
 
     if state.focused then
         -- Draw outer glow
         love.graphics.setColor(GLOW_COLOR)
-        love.graphics.rectangle("fill", beamX - 6 * Config.SCALE, beamTop, 12 * Config.SCALE, beamBottom - beamTop)
+        love.graphics.rectangle("fill", -6 * Config.SCALE, -beamLength, 12 * Config.SCALE, beamLength)
 
         -- Draw active beam
         love.graphics.setColor(ACTIVE_COLOR)
-        love.graphics.rectangle("fill", beamX - endWidth / 2, beamTop, endWidth, beamBottom - beamTop)
+        love.graphics.rectangle("fill", -endWidth / 2, -beamLength, endWidth, beamLength)
     else
         -- Draw focusing beam as a uniform-width rectangle that narrows over time
         love.graphics.setColor(FOCUS_COLOR[1], FOCUS_COLOR[2], FOCUS_COLOR[3], FOCUS_COLOR[4] * t)
-        love.graphics.rectangle("fill", beamX - currentWidth / 2, beamTop, currentWidth, beamBottom - beamTop)
+        love.graphics.rectangle("fill", -currentWidth / 2, -beamLength, currentWidth, beamLength)
     end
 
+    love.graphics.pop()
     love.graphics.setColor(1, 1, 1)
 end
 

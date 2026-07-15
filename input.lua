@@ -16,10 +16,15 @@ function Input.load()
             pause = { "key:escape", "button:start", "button:12" },
             quit =  { "key:q", "button:back"},
             restart =  { "key:r", "button:start", "button:12"},
-            debug = { "key:;", "button:y"}
+            debug = { "key:;", "button:y"},
+            aim_left  = { "axis:rightx-" },
+            aim_right = { "axis:rightx+" },
+            aim_up    = { "axis:righty-" },
+            aim_down  = { "axis:righty+" },
         },
         pairs = {
             move = { "left", "right", "up", "down" },
+            aim  = { "aim_left", "aim_right", "aim_up", "aim_down" },
         },
         deadzone = 0.2,
         joystick = joystick,

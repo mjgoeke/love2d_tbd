@@ -4,15 +4,21 @@ local Config = require("config")
 local Input = require("input")
 
 local function makeProjectile(player, cfg, xOffset)
+    local angle = player.angle or 0
+    local sinA = math.sin(angle)
+    local cosA = math.cos(angle)
+    -- Rotate the offset and spawn position around the player
+    local ox = (xOffset or 0) * cosA
+    local oy = (xOffset or 0) * sinA
     return {
-        x = player.x - cfg.width / 2 + (xOffset or 0),
-        y = player.y + player.size / 2 - cfg.height,
+        x = player.x - cfg.width / 2 + ox,
+        y = player.y + player.size / 2 - cfg.height + oy,
         w = cfg.width,
         h = cfg.height,
         size = math.max(cfg.width, cfg.height),
         damage = cfg.damage,
-        vx = 0,
-        vy = -cfg.speed
+        vx = sinA * cfg.speed,
+        vy = -cosA * cfg.speed
     }
 end
 
@@ -22,7 +28,7 @@ local function generateLevel(level)
     local numShots = level
     return {
         cooldown = math.max(0.05, 0.15 + (level - 1) * 0.005),
-        speed = 600 * Config.SCALE,
+        speed = 900 * Config.SCALE,
         width = 4 * Config.SCALE,
         height = 12 * Config.SCALE,
         damage = 25 + (level - 1) * 3,
@@ -91,7 +97,11 @@ function Laser.draw(state)
     local cfg = LEVELS[state.level]
     love.graphics.setColor(cfg.color)
     for _, p in ipairs(state.projectiles) do
-        love.graphics.rectangle("fill", p.x, p.y, p.w, p.h)
+        love.graphics.push()
+        love.graphics.translate(p.x + p.w / 2, p.y + p.h / 2)
+        love.graphics.rotate(math.atan2(p.vx, -p.vy))
+        love.graphics.rectangle("fill", -p.w / 2, -p.h / 2, p.w, p.h)
+        love.graphics.pop()
     end
     love.graphics.setColor(1, 1, 1)
 end

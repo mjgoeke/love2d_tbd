@@ -5,7 +5,8 @@ local Input = require("input")
 
 local function makeProjectile(player, cfg, angle)
     angle = angle or 0
-    local rad = math.rad(angle)
+    local playerAngle = player.angle or 0
+    local totalAngle = math.rad(angle) + playerAngle
     return {
         x = player.x - cfg.width / 2,
         y = player.y - player.size / 2 - cfg.height,
@@ -13,8 +14,8 @@ local function makeProjectile(player, cfg, angle)
         h = cfg.height,
         size = math.max(cfg.width, cfg.height),
         damage = cfg.damage,
-        vx = math.sin(rad) * cfg.speed,
-        vy = -math.cos(rad) * cfg.speed
+        vx = math.sin(totalAngle) * cfg.speed,
+        vy = -math.cos(totalAngle) * cfg.speed
     }
 end
 
@@ -25,7 +26,7 @@ local function generateLevel(level)
     local maxAngle = math.min(15 + (level - 1) * 5, 75)
     return {
         cooldown = math.max(0.08, 0.18 - (level - 1) * 0.005),
-        speed = (650 + (level - 1) * 15) * Config.SCALE,
+        speed = (900 + (level - 1) * 15) * Config.SCALE,
         width = 4 * Config.SCALE,
         height = 14 * Config.SCALE,
         damage = 20 + (level - 1) * 2,
