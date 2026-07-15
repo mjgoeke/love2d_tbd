@@ -1,6 +1,7 @@
 local RadialLaser = {}
 
 local Config = require("config")
+local Input = require("input")
 
 local function makeProjectile(player, cfg, angle)
     angle = angle or 0
@@ -64,7 +65,7 @@ function RadialLaser.update(state, player, dt)
 
     -- Auto-fire while space is held
     state.cooldown = math.max(0, state.cooldown - dt)
-    if state.autofire and love.keyboard.isDown("space") then
+    if state.autofire and Input.down("fire") then
         if state.cooldown <= 0 then
             RadialLaser.fire(state, player)
         end

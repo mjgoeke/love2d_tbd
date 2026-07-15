@@ -1,6 +1,7 @@
 local Beam = {}
 
 local Config = require("config")
+local Input = require("input")
 
 -- Animation duration for the beam to narrow from full width to 2px
 local FOCUS_TIME = 0.3
@@ -65,7 +66,7 @@ function Beam.update(state, player, dt)
 
     local maxHold = BASE_MAX_HOLD + HOLD_PER_LEVEL * (state.level - 1)
 
-    if love.keyboard.isDown("space") and not state.overheated then
+    if Input.down("fire") and not state.overheated then
         if not state.firing then
             state.firing = true
             state.focusTimer = 0

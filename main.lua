@@ -12,12 +12,14 @@ local Powerups = require("powerups")
 local Debug = require("debugdraw")
 local Config = require("config")
 local push = require("lib.push")
+local Input = require("input")
 
 local player
 local rocks
 local score
 local gameOver
 local paused
+local pausedCooldown = 0
 local playerCollideSFX
 local musicIntro
 local musicLoop
@@ -49,12 +51,13 @@ function love.load()
         return img
     end
     math.randomseed(os.time())
+    Input.load()
     Rocks.load()
     Enemy1.load()
     Enemy2.load()
     Beam.load()
     playerCollideSFX = love.audio.newSource("assets/sfx/player_collide.wav", "static")
-    Player.load(Beam)
+    Player.load(RadialLaser)
     -- Load music
     musicIntro = love.audio.newSource("assets/music/mind_game.mp3", "static")
     musicLoop = musicIntro
@@ -88,6 +91,25 @@ function startGame()
 end
 
 function love.update(dt)
+    Input.update()
+
+    if not gameOver and Input.pressed("pause") and pausedCooldown <= 0 then
+        pausedCooldown = 0.5
+        paused = not paused
+    end
+    pausedCooldown = math.max(0, pausedCooldown - dt)
+
+    if Input.pressed("quit") then
+        love.event.quit()
+    end
+
+    if gameOver and Input.pressed("restart") then
+        startGame()
+    end
+    if Input.pressed("debug") then
+        Debug.toggle()
+    end
+
     if gameOver or paused then return end
 
     -- Music state machine
@@ -226,21 +248,4 @@ function love.draw()
     end
     
     push:finish()
-end
-
-function love.keypressed(key)
-    if key == "escape" then
-        if not gameOver then
-            paused = not paused
-        end
-    end
-    if key == "q" then
-        love.event.quit()
-    end
-    if gameOver and key == "r" then
-        startGame()
-    end
-    if key == "d" then
-        Debug.toggle()
-    end
 end

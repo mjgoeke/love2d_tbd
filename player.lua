@@ -1,6 +1,7 @@
 local Player = {}
 
 local Config = require("config")
+local Input = require("input")
 
 Player.images = {}
 Player.currentImage = nil
@@ -39,30 +40,13 @@ function Player.create()
 end
 
 function Player.update(player, dt)
-    -- Handle vertical movement
-    if love.keyboard.isDown("up") then
-        player.y = player.y - player.speed * dt
-    end
-    if love.keyboard.isDown("down") then
-        player.y = player.y + player.speed * dt
-    end
-    
-    -- Handle horizontal velocity
-    if love.keyboard.isDown("left") then
-        player.dx = math.max(-player.maxDx, player.dx - player.acceleration * dt)
-    elseif love.keyboard.isDown("right") then
-        player.dx = math.min(player.maxDx, player.dx + player.acceleration * dt)
-    else
-        -- Decelerate when no key is pressed
-        if player.dx > 0 then
-            player.dx = math.max(0, player.dx - player.acceleration * dt * 0.99)
-        elseif player.dx < 0 then
-            player.dx = math.min(0, player.dx + player.acceleration * dt * 0.99)
-        end
-    end
-    
-    player.x = player.x + player.dx * dt
+    -- Get analog move vector (±1 for keyboard, fractional for stick)
+    local mx, my = Input.get("move")
 
+    -- Handle vertical movement (analog-scaled)
+    player.x = player.x + mx * player.speed * dt
+    player.y = player.y + my * player.speed * dt
+    
     -- Clamp player center within screen bounds
     player.x = math.max(0, math.min(Config.GAME_WIDTH, player.x))
     player.y = math.max(0, math.min(Config.GAME_HEIGHT, player.y))
