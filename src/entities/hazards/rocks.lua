@@ -61,6 +61,19 @@ function Rocks.destroy(rock, weapon)
     end
 end
 
+-- Returns circles that approximate the visible rock body.
+---@param rock RockInstance
+---@return table[]
+function Rocks.getCollisionCircles(rock)
+    return {
+        {
+            x = rock.x,
+            y = rock.y,
+            r = rock.size * 0.42
+        }
+    }
+end
+
 ---@param rocks RockInstance[]
 ---@param dt number
 function Rocks.update(rocks, dt)

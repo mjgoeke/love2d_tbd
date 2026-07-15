@@ -42,6 +42,20 @@ local function randomPowerupType()
     return "laser_upgrade"
 end
 
+local function circlesOverlap(circlesA, circlesB)
+    for _, circleA in ipairs(circlesA) do
+        for _, circleB in ipairs(circlesB) do
+            local dx = circleA.x - circleB.x
+            local dy = circleA.y - circleB.y
+            local r = circleA.r + circleB.r
+            if dx * dx + dy * dy <= r * r then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local items = {}
 
 function Powerups.reset()
@@ -92,15 +106,24 @@ function Powerups.draw(layers)
     end
 end
 
+---@param item PowerupItem
+---@return table[]
+function Powerups.getCollisionCircles(item)
+    return {
+        {
+            x = item.x,
+            y = item.y,
+            r = item.size
+        }
+    }
+end
+
 ---@param player PlayerInstance
 function Powerups.checkCollection(player)
+    local playerCircles = Player.getCollisionCircles(player)
     for i = #items, 1, -1 do
         local p = items[i]
-        local dx = player.x - p.x
-        local dy = player.y - p.y
-        local dist = math.sqrt(dx * dx + dy * dy)
-        
-        if dist < player.size / 2 + p.size / 2 then
+        if circlesOverlap(playerCircles, Powerups.getCollisionCircles(p)) then
             local t = TYPES[p.type]
             t.apply(player)
             table.remove(items, i)

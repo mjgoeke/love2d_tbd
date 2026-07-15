@@ -308,4 +308,28 @@ function Enemies.removeProjectile(i)
     BulletManager.remove(projectileStore, i)
 end
 
+---@param enemy Enemy1Instance
+---@return table[]
+function Enemies.getCollisionCircles(enemy)
+    return {
+        {
+            x = enemy.x,
+            y = enemy.y,
+            r = enemy.size * 0.8
+        }
+    }
+end
+
+---@param projectile EnemyProjectile
+---@return table[]
+function Enemies.getProjectileCollisionCircles(projectile)
+    return {
+        {
+            x = projectile.x,
+            y = projectile.y,
+            r = projectile.size / 2
+        }
+    }
+end
+
 return Enemies

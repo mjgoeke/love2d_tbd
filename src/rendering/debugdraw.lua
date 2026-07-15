@@ -1,5 +1,7 @@
 local Collision = require("src.combat.collision.collision")
 local Config = require("src.core.config.config")
+local Player = require("src.entities.player.player")
+local Rocks = require("src.entities.hazards.rocks")
 
 local Debug = {}
 
@@ -45,7 +47,7 @@ end
 ---@param player PlayerInstance
 function Debug.drawPlayer(player)
     if not showBoxes then return end
-    local circles = Collision.getPlayerCircles(player)
+    local circles = Player.getCollisionCircles(player)
     for _, c in ipairs(circles) do
         drawCircle(c.x, c.y, c.r)
     end
@@ -57,7 +59,7 @@ function Debug.drawRocks(rocks)
     if not showBoxes then return end
     for _, rock in ipairs(rocks) do
         if not rock.destroying then
-            local circles = Collision.getRockCircles(rock)
+            local circles = Rocks.getCollisionCircles(rock)
             for _, c in ipairs(circles) do
                 drawCircle(c.x, c.y, c.r)
             end
@@ -82,14 +84,18 @@ function Debug.drawEnemies(Enemies)
     local enemyList = Enemies.getEnemies()
     for _, e in ipairs(enemyList) do
         if not e.destroying then
-            local c = Collision.getEnemyCircle(e)
-            drawCircle(c.x, c.y, c.r)
+            local circles = Enemies.getCollisionCircles(e)
+            for _, c in ipairs(circles) do
+                drawCircle(c.x, c.y, c.r)
+            end
         end
     end
     local projList = Enemies.getProjectiles()
     for _, p in ipairs(projList) do
-        local c = Collision.getEnemyProjectileCircle(p)
-        drawCircle(c.x, c.y, c.r)
+        local circles = Enemies.getProjectileCollisionCircles(p)
+        for _, c in ipairs(circles) do
+            drawCircle(c.x, c.y, c.r)
+        end
     end
 end
 

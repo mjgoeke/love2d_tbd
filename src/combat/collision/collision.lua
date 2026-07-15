@@ -1,4 +1,5 @@
 local Rocks = require("src.entities.hazards.rocks")
+local Player = require("src.entities.player.player")
 local Collision = {}
 
 local PI = math.pi
@@ -20,123 +21,94 @@ local function circleFromRect(entity)
     }
 end
 
-local function circleFromCentered(entity, radius)
-    return {
-        x = entity.x,
-        y = entity.y,
-        r = radius
-    }
-end
-
 function Collision.getProjectileCircle(projectile)
     return circleFromRect(projectile)
 end
 
-function Collision.getEnemyCircle(enemy)
-    return circleFromCentered(enemy, enemy.size * 0.8)
-end
-
-function Collision.getEnemyProjectileCircle(projectile)
-    return circleFromCentered(projectile, projectile.size / 2)
+local function getProjectileCircles(projectile)
+    return { Collision.getProjectileCircle(projectile) }
 end
 
 -- Player projectiles vs enemy projectiles (blow up enemy shots)
 function Collision.checkProjectilesEnemyProjectiles(weapon, weaponState, Enemies, onProjectileDestroyed)
     local playerProjectiles = weapon.getProjectiles(weaponState)
     local enemyProjectiles = Enemies.getProjectiles()
-    for i = #playerProjectiles, 1, -1 do
-        local pProj = playerProjectiles[i]
-        local pCircle = Collision.getProjectileCircle(pProj)
-        for j = #enemyProjectiles, 1, -1 do
-            local eProj = enemyProjectiles[j]
-            local eCircle = Collision.getEnemyProjectileCircle(eProj)
-            if circleOverlap(pCircle, eCircle) then
-                Enemies.removeProjectile(j)
-                if onProjectileDestroyed then
-                    onProjectileDestroyed(eProj)
-                end
-                weapon.removeProjectile(weaponState, i)
-                break
+    Collision.checkCollision(
+        playerProjectiles,
+        enemyProjectiles,
+        getProjectileCircles,
+        Enemies.getProjectileCollisionCircles,
+        function(_, enemyProjectile, projectileIndex, enemyProjectileIndex)
+            Enemies.removeProjectile(enemyProjectileIndex)
+            if onProjectileDestroyed then
+                onProjectileDestroyed(enemyProjectile)
             end
-        end
-    end
-end
-
-function Collision.checkCircle(a, b)
-    return circleOverlap(a, b)
-end
-
--- Returns a circle that approximates the visible rock body.
----@param rock RockInstance
-function Collision.getRockCircles(rock)
-    return {
-        {
-            x = rock.x,
-            y = rock.y,
-            r = rock.size * 0.42
-        }
-    }
-end
-
-function Collision.checkEntityRock(entity, rock)
-    local entityCircle = Collision.getProjectileCircle(entity)
-    local rockCircles = Collision.getRockCircles(rock)
-    for _, rockCircle in ipairs(rockCircles) do
-        if circleOverlap(entityCircle, rockCircle) then
+            weapon.removeProjectile(weaponState, projectileIndex)
             return true
+        end
+    )
+end
+
+local function circlesOverlap(circlesA, circlesB)
+    for _, circleA in ipairs(circlesA) do
+        for _, circleB in ipairs(circlesB) do
+            if circleOverlap(circleA, circleB) then
+                return true
+            end
         end
     end
     return false
 end
 
--- Returns 2 circles for the player ship body.
----@param player PlayerInstance
-function Collision.getPlayerCircles(player)
-    local s = player.size * 2.5
-    local cx, cy = player.x, player.y
-
-    local body = { x = cx, y = cy - s * 0.05, r = s * 0.16 }
-    local wing = { x = cx, y = cy + s * 0.12, r = s * 0.22 }
-
-    return { body, wing }
+---@param listA table[]
+---@param listB table[]
+---@param getCirclesA fun(a: table): table[]
+---@param getCirclesB fun(b: table): table[]
+---@param onCollision fun(a: table, b: table, indexA: number, indexB: number): boolean?
+function Collision.checkCollision(listA, listB, getCirclesA, getCirclesB, onCollision)
+    for i = #listA, 1, -1 do
+        local a = listA[i]
+        local circlesA = getCirclesA(a)
+        for j = #listB, 1, -1 do
+            local b = listB[j]
+            if circlesOverlap(circlesA, getCirclesB(b)) then
+                local stop = onCollision(a, b, i, j)
+                if stop then
+                    break
+                end
+            end
+        end
+    end
 end
 
 ---@param player PlayerInstance
 ---@param rocks RockInstance[]
 ---@param onCollision fun(rock: RockInstance, index: number)
 function Collision.checkPlayerRocks(player, rocks, onCollision)
-    local playerCircles = Collision.getPlayerCircles(player)
-    for i = #rocks, 1, -1 do
-        local rock = rocks[i]
-        if not rock.destroying then
-            local rockCircles = Collision.getRockCircles(rock)
-            local hit = false
-            for _, playerCircle in ipairs(playerCircles) do
-                for _, rockCircle in ipairs(rockCircles) do
-                    if circleOverlap(playerCircle, rockCircle) then
-                        hit = true
-                        break
-                    end
-                end
-                if hit then
-                    break
-                end
-            end
-            if hit then
-                onCollision(rock, i)
+    Collision.checkCollision(
+        { player },
+        rocks,
+        Player.getCollisionCircles,
+        Rocks.getCollisionCircles,
+        function(_, rock, _, rockIndex)
+            if not rock.destroying then
+                onCollision(rock, rockIndex)
                 Rocks.destroy(rock)
+                return true
             end
         end
-    end
+    )
 end
 
 function Collision.checkProjectilesRocks(weapon, weaponState, rocks, onRockDestroyed, onRockHit)
     local projectiles = weapon.getProjectiles(weaponState)
-    for i = #projectiles, 1, -1 do
-        local proj = projectiles[i]
-        for j = #rocks, 1, -1 do
-            local rock = rocks[j]
-            if not rock.destroying and Collision.checkEntityRock(proj, rock) then
+    Collision.checkCollision(
+        projectiles,
+        rocks,
+        getProjectileCircles,
+        Rocks.getCollisionCircles,
+        function(proj, rock, projectileIndex)
+            if not rock.destroying then
                 local damage = proj.damage or 1
                 rock.health = (rock.health or rock.size) - damage
                 if rock.health <= 0 then
@@ -149,39 +121,37 @@ function Collision.checkProjectilesRocks(weapon, weaponState, rocks, onRockDestr
                         onRockHit(rock, damage)
                     end
                 end
-                weapon.removeProjectile(weaponState, i)
-                break  -- projectile is gone, move to next
+                weapon.removeProjectile(weaponState, projectileIndex)
+                return true
             end
         end
-    end
+    )
 end
 
 -- Check player weapon projectiles vs enemy ships
 function Collision.checkProjectilesEnemies(weapon, weaponState, Enemies, onEnemyDestroyed)
     local projectiles = weapon.getProjectiles(weaponState)
     local enemyList = Enemies.getEnemies()
-    for i = #projectiles, 1, -1 do
-        local proj = projectiles[i]
-        local projCircle = Collision.getProjectileCircle(proj)
-        for j = #enemyList, 1, -1 do
-            local e = enemyList[j]
-            if not e.destroying then
-                local enemyCircle = Collision.getEnemyCircle(e)
-                if circleOverlap(projCircle, enemyCircle) then
-                    local damage = proj.damage or 1
-                    e.health = e.health - damage
-                    if e.health <= 0 then
-                        Enemies.destroy(e)
-                        if onEnemyDestroyed then
-                            onEnemyDestroyed(e)
-                        end
+    Collision.checkCollision(
+        projectiles,
+        enemyList,
+        getProjectileCircles,
+        Enemies.getCollisionCircles,
+        function(proj, enemy, projectileIndex)
+            if not enemy.destroying then
+                local damage = proj.damage or 1
+                enemy.health = enemy.health - damage
+                if enemy.health <= 0 then
+                    Enemies.destroy(enemy)
+                    if onEnemyDestroyed then
+                        onEnemyDestroyed(enemy)
                     end
-                    weapon.removeProjectile(weaponState, i)
-                    break
                 end
+                weapon.removeProjectile(weaponState, projectileIndex)
+                return true
             end
         end
-    end
+    )
 end
 
 -- Check enemy projectiles vs the player
@@ -189,25 +159,20 @@ end
 ---@param player PlayerInstance
 ---@param onHit fun(proj: EnemyProjectile)
 function Collision.checkEnemyProjectilesPlayer(Enemies, player, onHit)
-    local playerCircles = Collision.getPlayerCircles(player)
     local projList = Enemies.getProjectiles()
-    for i = #projList, 1, -1 do
-        local p = projList[i]
-        local pCircle = Collision.getEnemyProjectileCircle(p)
-        local hit = false
-        for _, playerCircle in ipairs(playerCircles) do
-            if circleOverlap(pCircle, playerCircle) then
-                hit = true
-                break
-            end
-        end
-        if hit then
-            Enemies.removeProjectile(i)
+    Collision.checkCollision(
+        projList,
+        { player },
+        Enemies.getProjectileCollisionCircles,
+        Player.getCollisionCircles,
+        function(projectile, _, projectileIndex)
+            Enemies.removeProjectile(projectileIndex)
             if onHit then
-                onHit(p)
+                onHit(projectile)
             end
+            return true
         end
-    end
+    )
 end
 
 -- Check player body vs enemy body (contact damage)
@@ -215,27 +180,22 @@ end
 ---@param Enemies table
 ---@param onCollision fun(enemy: table)
 function Collision.checkPlayerEnemies(player, Enemies, onCollision)
-    local playerCircles = Collision.getPlayerCircles(player)
     local enemyList = Enemies.getEnemies()
-    for i = #enemyList, 1, -1 do
-        local e = enemyList[i]
-        if not e.destroying then
-            local enemyCircle = Collision.getEnemyCircle(e)
-            local hit = false
-            for _, playerCircle in ipairs(playerCircles) do
-                if circleOverlap(playerCircle, enemyCircle) then
-                    hit = true
-                    break
-                end
-            end
-            if hit then
-                Enemies.destroy(e)
+    Collision.checkCollision(
+        enemyList,
+        { player },
+        Enemies.getCollisionCircles,
+        Player.getCollisionCircles,
+        function(enemy)
+            if not enemy.destroying then
+                Enemies.destroy(enemy)
                 if onCollision then
-                    onCollision(e)
+                    onCollision(enemy)
                 end
+                return true
             end
         end
-    end
+    )
 end
 
 return Collision

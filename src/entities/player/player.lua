@@ -162,6 +162,19 @@ function Player.isInvulnerable(player)
     return false
 end
 
+-- Returns 2 circles for the player ship body.
+---@param player PlayerInstance
+---@return table[]
+function Player.getCollisionCircles(player)
+    local s = player.size * 2.5
+    local cx, cy = player.x, player.y
+
+    local body = { x = cx, y = cy - s * 0.05, r = s * 0.16 }
+    local wing = { x = cx, y = cy + s * 0.12, r = s * 0.22 }
+
+    return { body, wing }
+end
+
 ---@param player PlayerInstance
 ---@param layers Layers
 function Player.drawWeapon(player, layers)
