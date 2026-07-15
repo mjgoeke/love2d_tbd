@@ -63,6 +63,21 @@ function Debug.drawProjectiles(weapon, weaponState)
     end
 end
 
+-- Draw enemy hitboxes and their projectile boxes
+function Debug.drawEnemies(Enemies)
+    if not showBoxes then return end
+    local enemyList = Enemies.getEnemies()
+    for _, e in ipairs(enemyList) do
+        if not e.destroying then
+            drawBox(e.x - e.size, e.y - e.size * 0.7, e.size * 2, e.size * 1.4)
+        end
+    end
+    local projList = Enemies.getProjectiles()
+    for _, p in ipairs(projList) do
+        drawBox(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+    end
+end
+
 -- Draw frame budget bar along right edge
 function Debug.drawFPS()
     if not showBoxes then return end

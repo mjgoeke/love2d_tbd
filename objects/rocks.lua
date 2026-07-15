@@ -52,18 +52,20 @@ end
 function Rocks.update(rocks, dt)
     spawnTimer = spawnTimer - dt
     if spawnTimer <= 0 then
-        local img = rockImages[math.random(1, #rockImages)]
-        local s = math.random(20, 80) * Config.SCALE
-        table.insert(rocks, {
-            x = math.random(0, Config.GAME_WIDTH),
-            y = -20 * Config.SCALE,
-            size = s,
-            health = s,
-            speed = math.random(100, 300) * Config.SCALE,
-            image = img,
-            rotation = math.random() * math.pi * 2,
-            rotSpeed = (math.random() - 0.5) * 4
-        })
+        if math.random() < 0.10 then -- 10% chance
+            local img = rockImages[math.random(1, #rockImages)]
+            local s = math.random(20, 80) * Config.SCALE
+            table.insert(rocks, {
+                x = math.random(0, Config.GAME_WIDTH),
+                y = -Config.GAME_HEIGHT / 2,
+                size = s,
+                health = s,
+                speed = math.random(100, 300) * Config.SCALE,
+                image = img,
+                rotation = math.random() * math.pi * 2,
+                rotSpeed = (math.random() - 0.5) * 4
+            })
+        end
         spawnTimer = 0.3
     end
 

@@ -1,5 +1,7 @@
 local Player = require("player")
 local Rocks = require("objects.rocks")
+local Enemy1 = require("objects.enemy1")
+local Enemy2 = require("objects.enemy2")
 local Effects = require("effects")
 local Collision = require("collision")
 local UI = require("ui")
@@ -16,6 +18,9 @@ local score
 local gameOver
 local paused
 local playerCollideSFX
+local musicIntro
+local musicLoop
+local musicState = "none"
 
 -- Virtual resolution (game designs to this)
 local GAME_WIDTH = Config.GAME_WIDTH
@@ -54,9 +59,15 @@ function love.load()
     updateScale()
     math.randomseed(os.time())
     Rocks.load()
+    Enemy1.load()
+    Enemy2.load()
     Beam.load()
     playerCollideSFX = love.audio.newSource("assets/sfx/player_collide.wav", "static")
     Player.load(Beam)
+    -- Load music
+    musicIntro = love.audio.newSource("assets/music/mind_game.mp3", "static")
+    musicLoop = musicIntro
+    musicLoop:setLooping(true)
     startGame()
 end
 
@@ -67,20 +78,41 @@ end
 function startGame()
     player = Player.create()
     rocks = Rocks.reset()
+    Enemy1.reset()
+    Enemy2.reset()
     Effects.reset()
     Powerups.reset()
     score = 0
     gameOver = false
     paused = false
+    -- Start music
+    if musicIntro then
+        musicIntro:stop()
+        musicIntro:play()
+        musicState = "intro"
+    end
+    if musicLoop then
+        musicLoop:stop()
+    end
 end
 
 function love.update(dt)
     if gameOver or paused then return end
+
+    -- Music state machine
+    if musicState == "intro" and musicIntro and not musicIntro:isPlaying() then
+        if musicLoop then
+            musicLoop:play()
+            musicState = "loop"
+        end
+    end
     
-    score = score + dt
+    -- score is now only incremented for destroying rocks and enemies
     Effects.update(dt)
     Player.update(player, dt)
     Rocks.update(rocks, dt)
+    Enemy1.update(nil, player, rocks, dt)
+    Enemy2.update(nil, player, rocks, dt)
     
     Collision.checkPlayerRocks(player, rocks, function(rock, index)
         player.health = player.health - rock.speed * 0.1
@@ -88,7 +120,7 @@ function love.update(dt)
         if playerCollideSFX then
             playerCollideSFX:clone():play()
         end
-        
+        score = score + 2 -- points for destroying a rock
         if player.health <= 0 then
             gameOver = true
         end
@@ -98,8 +130,71 @@ function love.update(dt)
     if player.weaponState then
         Collision.checkProjectilesRocks(player.weapon, player.weaponState, rocks, function(rock, weapon)
             Powerups.trySpawn(rock.x + rock.size / 2, rock.y + rock.size / 2)
+            score = score + 2 -- points for destroying a rock
+        end)
+        -- Player weapon vs enemies
+        Collision.checkProjectilesEnemies(player.weapon, player.weaponState, Enemy1, function(enemy)
+            score = score + 5 -- points for destroying an enemy
+            Powerups.trySpawn(enemy.x, enemy.y)
+        end)
+        -- Player weapon vs enemy2
+        Collision.checkProjectilesEnemies(player.weapon, player.weaponState, Enemy2, function(enemy)
+            score = score + 8 -- points for destroying enemy2
+            Powerups.trySpawn(enemy.x, enemy.y)
+        end)
+        -- Player weapon vs enemy projectiles
+        Collision.checkProjectilesEnemyProjectiles(player.weapon, player.weaponState, Enemy1, function(proj)
+            Effects.shakeScreen(0.15, 1)
+        end)
+        -- Player weapon vs enemy2 projectiles
+        Collision.checkProjectilesEnemyProjectiles(player.weapon, player.weaponState, Enemy2, function(proj)
+            Effects.shakeScreen(0.15, 1)
         end)
     end
+    
+    -- Enemy projectiles vs player
+    Collision.checkEnemyProjectilesPlayer(Enemy1, player, function(proj)
+        player.health = player.health - proj.damage
+        Effects.shakeScreen(0.3, 2)
+        if playerCollideSFX then
+            playerCollideSFX:clone():play()
+        end
+        if player.health <= 0 then
+            gameOver = true
+        end
+    end)
+    Collision.checkEnemyProjectilesPlayer(Enemy2, player, function(proj)
+        player.health = player.health - proj.damage
+        Effects.shakeScreen(0.3, 2)
+        if playerCollideSFX then
+            playerCollideSFX:clone():play()
+        end
+        if player.health <= 0 then
+            gameOver = true
+        end
+    end)
+    
+    -- Player body vs enemies (contact damage)
+    Collision.checkPlayerEnemies(player, Enemy1, function(enemy)
+        player.health = player.health - 15
+        Effects.shakeScreen(0.5, 3)
+        if playerCollideSFX then
+            playerCollideSFX:clone():play()
+        end
+        if player.health <= 0 then
+            gameOver = true
+        end
+    end)
+    Collision.checkPlayerEnemies(player, Enemy2, function(enemy)
+        player.health = player.health - 25
+        Effects.shakeScreen(0.7, 4)
+        if playerCollideSFX then
+            playerCollideSFX:clone():play()
+        end
+        if player.health <= 0 then
+            gameOver = true
+        end
+    end)
     
     Powerups.update(dt)
     Powerups.checkCollection(player)
@@ -118,10 +213,14 @@ function love.draw()
     
     Player.draw(player)
     Rocks.draw(rocks)
+    Enemy1.draw()
+    Enemy2.draw()
     Powerups.draw()
     
     Debug.drawPlayer(player)
     Debug.drawRocks(rocks)
+    Debug.drawEnemies(Enemy1)
+    Debug.drawEnemies(Enemy2)
     Debug.drawProjectiles(player.weapon, player.weaponState)
     
     love.graphics.pop()
