@@ -3,6 +3,12 @@ local Laser = {}
 local Config = require("config")
 local Input = require("input")
 
+---@class LaserState
+---@field projectiles table[]
+---@field cooldown number
+---@field autofire boolean
+---@field level number
+
 local function makeProjectile(player, cfg, xOffset)
     local angle = player.angle or 0
     local sinA = math.sin(angle)
@@ -54,6 +60,8 @@ end
 
 Laser.maxLevel = #LEVELS
 
+---@param player PlayerInstance
+---@return LaserState
 function Laser.create(player)
     return {
         projectiles = {},
@@ -63,6 +71,9 @@ function Laser.create(player)
     }
 end
 
+---@param state LaserState
+---@param player PlayerInstance
+---@param dt number
 function Laser.update(state, player, dt)
     local cfg = LEVELS[state.level]
     
@@ -87,12 +98,15 @@ function Laser.update(state, player, dt)
     end
 end
 
+---@param state LaserState
+---@param player PlayerInstance
 function Laser.fire(state, player)
     local cfg = LEVELS[state.level]
     cfg.fire(state, player, cfg)
     state.cooldown = cfg.cooldown
 end
 
+---@param state LaserState
 function Laser.draw(state)
     local cfg = LEVELS[state.level]
     love.graphics.setColor(cfg.color)
@@ -106,6 +120,7 @@ function Laser.draw(state)
     love.graphics.setColor(1, 1, 1)
 end
 
+---@param state LaserState
 function Laser.upgrade(state)
     if state.level < Laser.maxLevel then
         state.level = state.level + 1
@@ -114,10 +129,13 @@ function Laser.upgrade(state)
     return false
 end
 
+---@param state LaserState
 function Laser.getProjectiles(state)
     return state.projectiles
 end
 
+---@param state LaserState
+---@param i number
 function Laser.removeProjectile(state, i)
     table.remove(state.projectiles, i)
 end

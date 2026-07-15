@@ -2,6 +2,25 @@ local Enemy2 = {}
 
 local Config = require("config")
 
+---@class Enemy2Instance
+---@field x number
+---@field y number
+---@field size number
+---@field health number
+---@field loopAngle number
+---@field loopSpeed number
+---@field loopRadius number
+---@field diveCooldown number
+---@field diving boolean
+---@field diveTarget {x: number, y: number}
+---@field diveDx number
+---@field diveDy number
+---@field laserCooldown number
+---@field time number
+---@field destroying boolean
+---@field explosionTimer number
+---@field explosionFrame number
+
 -- Settings
 local SPAWN_INTERVAL_MIN = 6.0
 local SPAWN_INTERVAL_MAX = 12.0
@@ -143,42 +162,48 @@ function Enemy2.update(_, player, _, dt)
     end
 end
 
+---@param enemy Enemy2Instance
 function Enemy2.destroy(enemy)
     enemy.destroying = true
     enemy.explosionTimer = 0
     enemy.explosionFrame = 1
 end
 
-function Enemy2.draw()
+---@param layers Layers
+function Enemy2.draw(layers)
     for _, e in ipairs(enemies) do
         if e.destroying then
             -- ...explosion animation, if desired...
         else
-            -- Draw enemy: fast looping ship, blue/white
-            local cx, cy = e.x, e.y
-            local r = e.size
-            local pulse = 0.7 + 0.3 * math.sin(e.time * 6)
-            love.graphics.setColor(0.2, 0.4, 1, 0.9)
-            love.graphics.circle("fill", cx, cy, r)
-            love.graphics.setColor(0.7, 0.9, 1, 0.5 * pulse)
-            love.graphics.circle("line", cx, cy, r * 1.15)
-            love.graphics.setColor(1, 1, 1, 1)
+            layers.scene:add(function()
+                local cx, cy = e.x, e.y
+                local r = e.size
+                local pulse = 0.7 + 0.3 * math.sin(e.time * 6)
+                love.graphics.setColor(0.2, 0.4, 1, 0.9)
+                love.graphics.circle("fill", cx, cy, r)
+                love.graphics.setColor(0.7, 0.9, 1, 0.5 * pulse)
+                love.graphics.circle("line", cx, cy, r * 1.15)
+                love.graphics.setColor(1, 1, 1, 1)
+            end)
         end
     end
     for _, p in ipairs(projectiles) do
-        -- Draw laser: bright blue
-        local cx, cy = p.x, p.y
-        local r = p.size
-        love.graphics.setColor(0.3, 0.7, 1, 0.85)
-        love.graphics.rectangle("fill", cx - r / 2, cy - r / 2, r, r * 2)
-        love.graphics.setColor(1, 1, 1, 1)
+        layers.scene:add(function()
+            local cx, cy = p.x, p.y
+            local r = p.size
+            love.graphics.setColor(0.3, 0.7, 1, 0.85)
+            love.graphics.rectangle("fill", cx - r / 2, cy - r / 2, r, r * 2)
+            love.graphics.setColor(1, 1, 1, 1)
+        end)
     end
 end
 
+---@return Enemy2Instance[]
 function Enemy2.getEnemies()
     return enemies
 end
 
+---@return EnemyProjectile[]
 function Enemy2.getProjectiles()
     return projectiles
 end

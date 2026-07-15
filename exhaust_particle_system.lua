@@ -1,6 +1,9 @@
 local ParticleSystem = require("particle_system")
 local Config = require("config")
 
+---@class ExhaustParticleSystem
+---@field ps ParticleSystem
+---@field emitTimer number
 local ExhaustParticleSystem = {}
 ExhaustParticleSystem.__index = ExhaustParticleSystem
 
@@ -18,6 +21,7 @@ function ExhaustParticleSystem.load()
     exhaustImage = love.graphics.newImage("assets/player/exhaust/exhaust_1.png")
 end
 
+---@return ExhaustParticleSystem
 function ExhaustParticleSystem.new()
     local self = setmetatable({}, ExhaustParticleSystem)
     self.ps = ParticleSystem.new(PARTICLE_COUNT)

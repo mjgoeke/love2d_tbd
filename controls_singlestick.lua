@@ -23,7 +23,8 @@ function SingleStick.update(player, dt)
     player.dy = player.dy + my * THRUST_ACCEL * dt
 
     -- Apply drag so the ship slows down when not thrusting
-    local drag = 0.97
+    -- Framerate-independent: 0.97 per frame at 60fps
+    local drag = 0.97 ^ (dt * 60)
     player.dx = player.dx * drag
     player.dy = player.dy * drag
 

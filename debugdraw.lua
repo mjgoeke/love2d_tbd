@@ -38,6 +38,7 @@ local function drawBox(x, y, w, h)
 end
 
 -- Draw the player's collision boxes
+---@param player PlayerInstance
 function Debug.drawPlayer(player)
     if not showBoxes then return end
     local body, wing = Collision.getPlayerBoxes(player)
@@ -46,6 +47,7 @@ function Debug.drawPlayer(player)
 end
 
 -- Draw all rock cross-shaped hitboxes (skip destroying rocks)
+---@param rocks RockInstance[]
 function Debug.drawRocks(rocks)
     if not showBoxes then return end
     for _, rock in ipairs(rocks) do

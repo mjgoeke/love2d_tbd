@@ -3,6 +3,12 @@ local RadialLaser = {}
 local Config = require("config")
 local Input = require("input")
 
+---@class RadialLaserState
+---@field projectiles table[]
+---@field cooldown number
+---@field autofire boolean
+---@field level number
+
 local function makeProjectile(player, cfg, angle)
     angle = angle or 0
     local playerAngle = player.angle or 0
@@ -52,6 +58,8 @@ end
 
 RadialLaser.maxLevel = #LEVELS
 
+---@param player PlayerInstance
+---@return RadialLaserState
 function RadialLaser.create(player)
     return {
         projectiles = {},
@@ -61,6 +69,9 @@ function RadialLaser.create(player)
     }
 end
 
+---@param state RadialLaserState
+---@param player PlayerInstance
+---@param dt number
 function RadialLaser.update(state, player, dt)
     local cfg = LEVELS[state.level]
 
@@ -85,12 +96,15 @@ function RadialLaser.update(state, player, dt)
     end
 end
 
+---@param state RadialLaserState
+---@param player PlayerInstance
 function RadialLaser.fire(state, player)
     local cfg = LEVELS[state.level]
     cfg.fire(state, player, cfg)
     state.cooldown = cfg.cooldown
 end
 
+---@param state RadialLaserState
 function RadialLaser.draw(state)
     local cfg = LEVELS[state.level]
     love.graphics.setColor(cfg.color)
@@ -104,6 +118,7 @@ function RadialLaser.draw(state)
     love.graphics.setColor(1, 1, 1)
 end
 
+---@param state RadialLaserState
 function RadialLaser.upgrade(state)
     if state.level < RadialLaser.maxLevel then
         state.level = state.level + 1
@@ -112,10 +127,13 @@ function RadialLaser.upgrade(state)
     return false
 end
 
+---@param state RadialLaserState
 function RadialLaser.getProjectiles(state)
     return state.projectiles
 end
 
+---@param state RadialLaserState
+---@param i number
 function RadialLaser.removeProjectile(state, i)
     table.remove(state.projectiles, i)
 end

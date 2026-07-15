@@ -26,6 +26,8 @@ function Effects.update(dt)
     end
 end
 
+---@param time number
+---@param strength number
 function Effects.shakeScreen(time, strength)
     screenShake.time = time
     screenShake.strength = strength

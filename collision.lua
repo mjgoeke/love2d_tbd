@@ -40,6 +40,7 @@ end
 --   1) center square  (~70% of size)
 --   2) tall vertical  (~38% wide, ~92% tall)
 --   3) wide horizontal (~92% wide, ~38% tall)
+---@param rock RockInstance
 function Collision.getRockCrossBoxes(rock)
     local s = rock.size
     local cx, cy = rock.x, rock.y
@@ -71,6 +72,7 @@ end
 -- Returns 2 bounding boxes for the player (player.x/y is center):
 --   1) tall narrow body: 50% width, 90% height
 --   2) wide bottom wing: 90% width, from 70%-90% height
+---@param player PlayerInstance
 function Collision.getPlayerBoxes(player)
     local s = player.size * 2.5
     local cx, cy = player.x, player.y
@@ -88,6 +90,9 @@ function Collision.getPlayerBoxes(player)
     return body, wing
 end
 
+---@param player PlayerInstance
+---@param rocks RockInstance[]
+---@param onCollision fun(rock: RockInstance, index: number)
 function Collision.checkPlayerRocks(player, rocks, onCollision)
     local body, wing = Collision.getPlayerBoxes(player)
     for i = #rocks, 1, -1 do
@@ -174,6 +179,9 @@ function Collision.checkProjectilesEnemies(weapon, weaponState, Enemies, onEnemy
 end
 
 -- Check enemy projectiles vs the player
+---@param Enemies table
+---@param player PlayerInstance
+---@param onHit fun(proj: EnemyProjectile)
 function Collision.checkEnemyProjectilesPlayer(Enemies, player, onHit)
     local body, wing = Collision.getPlayerBoxes(player)
     local projList = Enemies.getProjectiles()
@@ -190,6 +198,9 @@ function Collision.checkEnemyProjectilesPlayer(Enemies, player, onHit)
 end
 
 -- Check player body vs enemy body (contact damage)
+---@param player PlayerInstance
+---@param Enemies table
+---@param onCollision fun(enemy: table)
 function Collision.checkPlayerEnemies(player, Enemies, onCollision)
     local body, wing = Collision.getPlayerBoxes(player)
     local enemyList = Enemies.getEnemies()

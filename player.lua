@@ -10,7 +10,7 @@ local controlModes = {
 
 Player.images = {}
 Player.currentImage = nil
-Player.controlMode = "singleStick"
+Player.controlMode = "dualStick"
 
 local defaultWeapon = nil
 
@@ -27,6 +27,21 @@ function Player.load(weapon)
     defaultWeapon = weapon
 end
 
+---@class PlayerInstance
+---@field x number
+---@field y number
+---@field size number
+---@field speed number
+---@field health number
+---@field dx number
+---@field dy number
+---@field maxDx number
+---@field acceleration number
+---@field weapon table?
+---@field weaponState table?
+---@field angle number
+---@field exhaust ExhaustParticleSystem
+---@return PlayerInstance
 function Player.create()
     local p = {
         x = Config.GAME_WIDTH / 2,
@@ -49,6 +64,7 @@ function Player.create()
     return p
 end
 
+---@param player PlayerInstance
 function Player.update(player, dt)
     -- Delegate movement/aiming to the active control mode
     local controls = controlModes[Player.controlMode]
@@ -86,19 +102,39 @@ function Player.update(player, dt)
     end
 end
 
-function Player.draw(player)
-    -- Draw weapon first so player ship renders on top
+---@param player PlayerInstance
+---@param layers Layers
+function Player.drawWeapon(player, layers)
     if player.weapon and player.weaponState then
-        player.weapon.draw(player.weaponState)
+        layers.scene:add(function()
+            player.weapon.draw(player.weaponState)
+        end)
+        layers.emit:add(function()
+            player.weapon.draw(player.weaponState)
+        end)
     end
-    -- Draw exhaust particles behind the ship
-    player.exhaust:draw()
+end
 
-    -- Draw player ship on top
-    local img = Player.currentImage
-    local iw, ih = img:getWidth(), img:getHeight()
-    local s = player.size / math.max(iw, ih) * 3
-    love.graphics.draw(img, player.x, player.y, player.angle, s, s, iw / 2, ih / 2)
+---@param player PlayerInstance
+---@param layers Layers
+function Player.drawExhaust(player, layers)
+    layers.scene:add(function()
+        player.exhaust:draw()
+    end)
+    layers.emit:add(function()
+        player.exhaust:draw()
+    end)
+end
+
+---@param player PlayerInstance
+---@param layers Layers
+function Player.drawShip(player, layers)
+    layers.scene:add(function()
+        local img = Player.currentImage
+        local iw, ih = img:getWidth(), img:getHeight()
+        local s = player.size / math.max(iw, ih) * 3
+        love.graphics.draw(img, player.x, player.y, player.angle, s, s, iw / 2, ih / 2)
+    end)
 end
 
 return Player

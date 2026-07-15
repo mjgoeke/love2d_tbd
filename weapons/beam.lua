@@ -3,6 +3,20 @@ local Beam = {}
 local Config = require("config")
 local Input = require("input")
 
+---@class BeamState
+---@field projectiles table[]
+---@field firing boolean
+---@field focusTimer number
+---@field focused boolean
+---@field holdTimer number
+---@field cooldownTimer number
+---@field overheated boolean
+---@field level number
+---@field playerX number
+---@field playerY number
+---@field playerSize number
+---@field playerAngle number
+
 -- Animation duration for the beam to narrow from full width to 2px
 local FOCUS_TIME = 0.3
 -- Beam color when focusing (bright white with some transparency)
@@ -13,7 +27,8 @@ local ACTIVE_COLOR = {0.8, 0.8, 1, 1}
 local GLOW_COLOR = {0.7, 0.85, 1, 0.3}
 
 local BEAM_MIN_WIDTH = 2 * Config.SCALE
-local DAMAGE = 100
+-- Base damage per beam segment per 1/60th of a second; scaled by dt for framerate independence
+local DAMAGE_PER_TICK = 2
 
 -- Max hold time and cooldown
 local BASE_MAX_HOLD = 0.5   -- seconds the beam can be held at level 1
@@ -30,6 +45,8 @@ function Beam.load()
     beamStopSFX:setVolume(0.1)
 end
 
+---@param player PlayerInstance
+---@return BeamState
 function Beam.create(player)
     return {
         projectiles = {},  -- used by collision system when beam is active
@@ -49,6 +66,9 @@ function Beam.fire(state, player)
     -- Beam fires continuously via update, no discrete fire action needed
 end
 
+---@param state BeamState
+---@param player PlayerInstance
+---@param dt number
 function Beam.update(state, player, dt)
     -- Store player position for draw
     state.playerX = player.x
@@ -121,7 +141,7 @@ function Beam.update(state, player, dt)
         local beamLength = (Config.GAME_WIDTH + Config.GAME_HEIGHT) * .707 
         local sinA = math.sin(angle)
         local cosA = math.cos(angle)
-        local scaledDamage = DAMAGE + DAMAGE * state.level / 4
+        local scaledDamage = DAMAGE_PER_TICK + DAMAGE_PER_TICK * state.level / 4
         local segments = 80
         local overlap = 0
         state.projectiles = {}
@@ -141,7 +161,7 @@ function Beam.update(state, player, dt)
                 w = bw + overlap * 2,
                 h = bh + overlap * 2,
                 size = BEAM_MIN_WIDTH,
-                damage = scaledDamage * dt
+                damage = scaledDamage * dt * 60
             }
         end
     else
@@ -164,6 +184,7 @@ function Beam.update(state, player, dt)
     end
 end
 
+---@param state BeamState
 function Beam.draw(state)
     if not state.firing then return end
 
@@ -201,11 +222,13 @@ function Beam.draw(state)
     love.graphics.setColor(1, 1, 1)
 end
 
+---@param state BeamState
 function Beam.upgrade(state)
     state.level = state.level + 1
     return true
 end
 
+---@param state BeamState
 function Beam.getProjectiles(state)
     return state.projectiles
 end

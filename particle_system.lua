@@ -1,6 +1,22 @@
+---@class Particle
+---@field x number
+---@field y number
+---@field mx number
+---@field my number
+---@field angle number
+---@field angularVelocity number
+---@field size number
+---@field opacity number
+---@field t number
+
+---@class ParticleSystem
+---@field maxParticles number
+---@field particles Particle[]
 local ParticleSystem = {}
 ParticleSystem.__index = ParticleSystem
 
+---@param maxParticles? number
+---@return ParticleSystem
 function ParticleSystem.new(maxParticles)
     local self = setmetatable({}, ParticleSystem)
     self.maxParticles = maxParticles or 20
@@ -27,7 +43,7 @@ function ParticleSystem:emit(props)
     })
 end
 
--- Update all particles; `updateFn(particle, dt)` should return false to kill
+---@param updateFn? fun(p: Particle, dt: number): boolean
 function ParticleSystem:update(dt, updateFn)
     for i = #self.particles, 1, -1 do
         local p = self.particles[i]
@@ -45,6 +61,7 @@ function ParticleSystem:clear()
     self.particles = {}
 end
 
+---@return Particle[]
 function ParticleSystem:getParticles()
     return self.particles
 end

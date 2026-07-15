@@ -4,6 +4,13 @@ local FALL_SPEED = 120
 local POWERUP_SIZE = 16
 local DROP_CHANCE = 0.15  -- 15% chance per destroyed rock
 
+---@class PowerupItem
+---@field x number
+---@field y number
+---@field size number
+---@field type string
+---@field time number
+
 -- Powerup types
 local TYPES = {
     laser_upgrade = {
@@ -48,25 +55,26 @@ function Powerups.update(dt)
     end
 end
 
-function Powerups.draw()
+---@param layers Layers
+function Powerups.draw(layers)
     for _, p in ipairs(items) do
-        local t = TYPES[p.type]
-        -- Pulsing glow effect
-        local pulse = 0.7 + 0.3 * math.sin(p.time * 6)
-        love.graphics.setColor(t.color[1] * pulse, t.color[2] * pulse, t.color[3] * pulse)
-        love.graphics.rectangle("fill", p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
-        
-        -- Border
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.rectangle("line", p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
-        
-        -- Label
-        love.graphics.setColor(0, 0, 0)
-        love.graphics.print(t.label, p.x - 3, p.y - 6)
-        love.graphics.setColor(1, 1, 1)
+        layers.scene:add(function()
+            local t = TYPES[p.type]
+            local pulse = 0.7 + 0.3 * math.sin(p.time * 6)
+            love.graphics.setColor(t.color[1] * pulse, t.color[2] * pulse, t.color[3] * pulse)
+            love.graphics.rectangle("fill", p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+            
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.rectangle("line", p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+            
+            love.graphics.setColor(0, 0, 0)
+            love.graphics.print(t.label, p.x - 3, p.y - 6)
+            love.graphics.setColor(1, 1, 1)
+        end)
     end
 end
 
+---@param player PlayerInstance
 function Powerups.checkCollection(player)
     for i = #items, 1, -1 do
         local p = items[i]

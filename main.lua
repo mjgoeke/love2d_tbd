@@ -11,6 +11,7 @@ local RadialLaser = require("weapons.radial_laser")
 local Powerups = require("powerups")
 local Debug = require("debugdraw")
 local Config = require("config")
+local Renderer = require("renderer")
 local push = require("lib.push")
 local Input = require("input")
 
@@ -59,7 +60,10 @@ function love.load()
     Beam.load()
     Debug.load()
     playerCollideSFX = love.audio.newSource("assets/sfx/player_collide.wav", "static")
-    Player.load(RadialLaser)
+    Player.load(Beam)
+
+    Renderer.init()
+
     -- Load music
     musicIntro = love.audio.newSource("assets/music/mind_game.mp3", "static")
     musicLoop = musicIntro
@@ -217,44 +221,55 @@ end
 
 function love.draw()
     push:start()
-    
-    if not gameOver then
-        Effects.attach()
-    else
-        love.graphics.push()
-    end
-    
-    Debug.attachMagnifyShader()
-    
-    Player.draw(player)
-    Rocks.draw(rocks)
-    Enemy1.draw()
-    Enemy2.draw()
-    Powerups.draw()
-    Debug.detachMagnifyShader()
-    
-    Debug.drawPlayer(player)
-    Debug.drawRocks(rocks)
-    Debug.drawEnemies(Enemy1)
-    Debug.drawEnemies(Enemy2)
-    Debug.drawProjectiles(player.weapon, player.weaponState)
-    
-    if not gameOver then
-        Effects.detach()
-    else
-        love.graphics.pop()
-    end
-    
+
+    local layers = Renderer.layers
+
+    -- Scene frame setup (camera, debug shader)
+    layers.scene:add(function()
+        if not gameOver then
+            Effects.attach()
+        else
+            love.graphics.push()
+        end
+        Debug.attachMagnifyShader()
+    end)
+
+    -- Objects enqueue their draws to appropriate layers
+    Player.drawWeapon(player, layers)
+    Player.drawExhaust(player, layers)
+    Player.drawShip(player, layers)
+    Rocks.draw(rocks, layers)
+    Enemy1.draw(layers)
+    Enemy2.draw(layers)
+    Powerups.draw(layers)
+
+    -- Scene frame teardown
+    layers.scene:add(function()
+        Debug.detachMagnifyShader()
+        Debug.drawPlayer(player)
+        Debug.drawRocks(rocks)
+        Debug.drawEnemies(Enemy1)
+        Debug.drawEnemies(Enemy2)
+        Debug.drawProjectiles(player.weapon, player.weaponState)
+        if not gameOver then
+            Effects.detach()
+        else
+            love.graphics.pop()
+        end
+    end)
+
+    Renderer.drawWorld()
+
     UI.drawHUD(math.floor(score), math.floor(player.health))
     Debug.drawFPS()
-    
+
     if gameOver then
         UI.drawGameOver()
     end
-    
+
     if paused then
         UI.drawPaused()
     end
-    
+
     push:finish()
 end

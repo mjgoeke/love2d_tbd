@@ -3,6 +3,28 @@ local Enemies = {}
 local Config = require("config")
 local Rocks = require("objects.rocks")
 
+---@class Enemy1Instance
+---@field x number
+---@field y number
+---@field size number
+---@field health number
+---@field speed number
+---@field shootTimer number
+---@field dodgeDx number
+---@field destroying boolean
+---@field explosionTimer number
+---@field explosionFrame number
+---@field time number
+
+---@class EnemyProjectile
+---@field x number
+---@field y number
+---@field vx number
+---@field vy number
+---@field size number
+---@field damage number
+---@field time number
+
 -- Spawn settings
 local spawnTimer = 0
 local SPAWN_INTERVAL_MIN = 2.5
@@ -182,6 +204,7 @@ function Enemies.update(enemies_unused, player, rocks, dt)
     end
 end
 
+---@param enemy Enemy1Instance
 function Enemies.destroy(enemy)
     enemy.destroying = true
     enemy.explosionTimer = 0
@@ -247,31 +270,40 @@ local function drawProjectile(p)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
-function Enemies.draw()
+---@param layers Layers
+function Enemies.draw(layers)
     for _, e in ipairs(enemies) do
         if e.destroying then
-            local frame = math.min(e.explosionFrame, EXPLOSION_FRAME_COUNT)
-            local img = explosionFrames[frame]
-            if img then
-                local iw, ih = img:getWidth(), img:getHeight()
-                local explosionSize = e.size * 3
-                local scale = explosionSize / math.max(iw, ih)
-                love.graphics.draw(img, e.x, e.y, 0, scale, scale, iw / 2, ih / 2)
-            end
+            layers.scene:add(function()
+                local frame = math.min(e.explosionFrame, EXPLOSION_FRAME_COUNT)
+                local img = explosionFrames[frame]
+                if img then
+                    local iw, ih = img:getWidth(), img:getHeight()
+                    local explosionSize = e.size * 3
+                    local scale = explosionSize / math.max(iw, ih)
+                    love.graphics.draw(img, e.x, e.y, 0, scale, scale, iw / 2, ih / 2)
+                end
+            end)
         else
-            drawEnemyShip(e)
+            layers.scene:add(function()
+                drawEnemyShip(e)
+            end)
         end
     end
     for _, p in ipairs(projectiles) do
-        drawProjectile(p)
+        layers.scene:add(function()
+            drawProjectile(p)
+        end)
     end
 end
 
 -- Accessors for collision system
+---@return Enemy1Instance[]
 function Enemies.getEnemies()
     return enemies
 end
 
+---@return EnemyProjectile[]
 function Enemies.getProjectiles()
     return projectiles
 end
