@@ -239,39 +239,6 @@ local function drawEnemyShip(e)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
--- Draw a star/flare projectile
-local function drawProjectile(p)
-    local cx, cy = p.x, p.y
-    local r = p.size
-    local t = p.time
-
-    -- Outer glow
-    local pulse = 0.7 + 0.3 * math.sin(t * 12)
-    love.graphics.setColor(1, 0.5, 0.2, 0.25 * pulse)
-    love.graphics.circle("fill", cx, cy, r * 2.5)
-
-    -- Draw a 6-pointed star
-    local points = {}
-    local spikes = 6
-    local outerR = r * 1.5
-    local innerR = r * 0.6
-    local rot = t * 4  -- slow spin
-    for i = 0, spikes * 2 - 1 do
-        local angle = rot + (math.pi * 2 / (spikes * 2)) * i - math.pi / 2
-        local dist = (i % 2 == 0) and outerR or innerR
-        table.insert(points, cx + math.cos(angle) * dist)
-        table.insert(points, cy + math.sin(angle) * dist)
-    end
-    love.graphics.setColor(1, 0.7, 0.15, 0.9)
-    love.graphics.polygon("fill", points)
-
-    -- Bright core
-    love.graphics.setColor(1, 0.95, 0.7, 1)
-    love.graphics.circle("fill", cx, cy, r * 0.45)
-
-    love.graphics.setColor(1, 1, 1, 1)
-end
-
 ---@param layers Layers
 function Enemies.draw(layers)
     for _, e in ipairs(enemies) do
@@ -292,13 +259,39 @@ function Enemies.draw(layers)
             end)
         end
     end
+    local function drawProjectile(tx, ty, alpha, p)
+                local r = p.size
+                local t = p.time
+
+                -- Outer glow
+                local pulse = 0.7 + 0.3 * math.sin(t * 12)
+                love.graphics.setColor(1, 0.5, 0.2, 0.25 * pulse * alpha)
+                love.graphics.circle("fill", tx, ty, r * 2.5)
+
+                -- 6-pointed star
+                local points = {}
+                local spikes = 6
+                local outerR = r * 1.5
+                local innerR = r * 0.6
+                local rot = t * 4
+                for i = 0, spikes * 2 - 1 do
+                    local a = rot + (math.pi * 2 / (spikes * 2)) * i - math.pi / 2
+                    local dist = (i % 2 == 0) and outerR or innerR
+                    table.insert(points, tx + math.cos(a) * dist)
+                    table.insert(points, ty + math.sin(a) * dist)
+                end
+                love.graphics.setColor(1, 0.7, 0.15, 0.9 * alpha)
+                love.graphics.polygon("fill", points)
+
+                -- Bright core
+                love.graphics.setColor(1, 0.95, 0.7, alpha)
+                love.graphics.circle("fill", tx, ty, r * 0.45)
+
+                love.graphics.setColor(1, 1, 1, 1)
+            end
     for _, p in ipairs(projectiles) do
-        layers.scene:add(function()
-            Trail.drawInline(p, function(tx, ty, alpha)
-                love.graphics.setColor(1, 0.5, 0.2, alpha)
-                love.graphics.circle("fill", tx, ty, p.size * 0.8)
-            end)
-        end)
+        layers.scene:add(function() Trail.drawInline(p, function(tx, ty, angle, alpha) drawProjectile(tx, ty, alpha, p) end) end)
+        layers.emit:add(function() drawProjectile(p.x, p.y, 1, p) end)
     end
 end
 

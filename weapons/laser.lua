@@ -25,7 +25,8 @@ local function makeProjectile(player, cfg, xOffset)
         size = math.max(cfg.width, cfg.height),
         damage = cfg.damage,
         vx = sinA * cfg.speed,
-        vy = -cosA * cfg.speed
+        vy = -cosA * cfg.speed,
+        angle = angle
     }
 end
 
@@ -113,11 +114,11 @@ function Laser.draw(state)
     local cfg = LEVELS[state.level]
     for _, p in ipairs(state.projectiles) do
         -- Trail ghosts
-        Trail.drawInline(p, function(tx, ty, alpha)
+        Trail.drawInline(p, function(tx, ty, angle, alpha)
             love.graphics.setColor(cfg.color[1], cfg.color[2], cfg.color[3], alpha)
             love.graphics.push()
             love.graphics.translate(tx + p.w / 2, ty + p.h / 2)
-            love.graphics.rotate(math.atan2(p.vx, -p.vy))
+            love.graphics.rotate(angle)
             love.graphics.rectangle("fill", -p.w / 2, -p.h / 2, p.w, p.h)
             love.graphics.pop()
         end)

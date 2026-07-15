@@ -3,6 +3,7 @@ local Beam = require("weapons.beam")
 
 local Config = require("config")
 local ExhaustParticleSystem = require("exhaust_particle_system")
+local loadImagePair = require("image_loader")
 
 local controlModes = {
     dualStick = require("controls_dualstick"),
@@ -10,20 +11,26 @@ local controlModes = {
 }
 
 Player.images = {}
+Player.emitImages = {}
 Player.currentImage = nil
+Player.currentEmitImage = nil
 Player.controlMode = "dualStick"
 
 local defaultWeapon = Beam
 
 function Player.load(weapon)
-    Player.images = {
-        middle = love.graphics.newImage("assets/player/player_b_m.png"),
-        left1 = love.graphics.newImage("assets/player/player_b_l1.png"),
-        left2 = love.graphics.newImage("assets/player/player_b_l2.png"),
-        right1 = love.graphics.newImage("assets/player/player_b_r1.png"),
-        right2 = love.graphics.newImage("assets/player/player_b_r2.png")
+    local names = {
+        middle = "assets/player/player_b_m.png",
+        left1  = "assets/player/player_b_l1.png",
+        left2  = "assets/player/player_b_l2.png",
+        right1 = "assets/player/player_b_r1.png",
+        right2 = "assets/player/player_b_r2.png",
     }
+    for key, path in pairs(names) do
+        Player.images[key], Player.emitImages[key] = loadImagePair(path)
+    end
     Player.currentImage = Player.images.middle
+    Player.currentEmitImage = Player.emitImages.middle
     ExhaustParticleSystem.load()
     defaultWeapon = weapon
 end
@@ -80,17 +87,22 @@ function Player.update(player, dt)
     if strafe < -0.1 then
         if strafe < -0.6 then
             Player.currentImage = Player.images.left2
+            Player.currentEmitImage = Player.emitImages.left2
         else
             Player.currentImage = Player.images.left1
+            Player.currentEmitImage = Player.emitImages.left1
         end
     elseif strafe > 0.1 then
         if strafe > 0.6 then
             Player.currentImage = Player.images.right2
+            Player.currentEmitImage = Player.emitImages.right2
         else
             Player.currentImage = Player.images.right1
+            Player.currentEmitImage = Player.emitImages.right1
         end
     else
         Player.currentImage = Player.images.middle
+        Player.currentEmitImage = Player.emitImages.middle
     end
 
     -- Update exhaust particles
@@ -133,6 +145,12 @@ end
 function Player.drawShip(player, layers)
     layers.scene:add(function()
         local img = Player.currentImage
+        local iw, ih = img:getWidth(), img:getHeight()
+        local s = player.size / math.max(iw, ih) * 3
+        love.graphics.draw(img, player.x, player.y, player.angle, s, s, iw / 2, ih / 2)
+    end)
+    layers.emit:add(function()
+        local img = Player.currentEmitImage
         local iw, ih = img:getWidth(), img:getHeight()
         local s = player.size / math.max(iw, ih) * 3
         love.graphics.draw(img, player.x, player.y, player.angle, s, s, iw / 2, ih / 2)

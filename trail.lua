@@ -54,6 +54,11 @@ function Trail:record(x, y, angle)
         self.prevX = self.curX
         self.prevY = self.curY
         self.prevAngle = self.curAngle
+    else
+        -- First record after reset: init prev to same position (no stale flash)
+        self.prevX = x
+        self.prevY = y
+        self.prevAngle = angle
     end
     self.curX = x
     self.curY = y
@@ -61,18 +66,31 @@ function Trail:record(x, y, angle)
     self.hasPrev = true
 end
 
---- Draw tweened ghosts from prev → current.
+--- Draw tweened ghosts centered on current position.
+--- Tween range: prev → prev + 2*(cur-prev), so cur is at t=0.5 (middle).
 function Trail:draw()
     if not self.hasPrev then return end
     local fn = self.drawFn
     if not fn then return end
+    local mid = math.floor(TWEEN_STEPS / 2)
+    -- Extrapolated endpoint: prev + 2*(cur - prev) = 2*cur - prev
+    local endX = 2 * self.curX - self.prevX
+    local endY = 2 * self.curY - self.prevY
+    local endAngle = self.curAngle + (self.curAngle - self.prevAngle)
+    local midX, midY, midA
     for i = 0, TWEEN_STEPS - 1 do
         local t = i / TWEEN_STEPS
-        local alpha = stepAlpha(i)
-        local x = self.prevX + (self.curX - self.prevX) * t
-        local y = self.prevY + (self.curY - self.prevY) * t
-        local a = lerpAngle(self.prevAngle, self.curAngle, t)
-        fn(x, y, a, alpha)
+        local x = self.prevX + (endX - self.prevX) * t
+        local y = self.prevY + (endY - self.prevY) * t
+        local a = lerpAngle(self.prevAngle, endAngle, t)
+        if i == mid then
+            midX, midY, midA = x, y, a
+        else
+            fn(x, y, a, TRAIL_ALPHA)
+        end
+    end
+    if midX then
+        fn(midX, midY, midA, 1.0)
     end
 end
 
@@ -102,18 +120,33 @@ end
 
 --- Draw tweened inline trail ghosts between prev and current position.
 ---@param obj table
----@param fn fun(x: number, y: number, alpha: number)
+---@param fn fun(x: number, y: number, angle: number, alpha: number)
 function Trail.drawInline(obj, fn)
     if not obj._trailHas then return end
     local px, py = obj._trailPX, obj._trailPY
     if not px then return end  -- need at least one prev
     local cx, cy = obj._trailCX, obj._trailCY
+    local pa = obj._trailPA or 0
+    local ca = obj._trailCA or 0
+    -- Extrapolated endpoint: prev + 2*(cur - prev) = 2*cur - prev
+    local endX = 2 * cx - px
+    local endY = 2 * cy - py
+    local endA = ca + (ca - pa)
+    local mid = math.floor(TWEEN_STEPS / 2)
+    local midX, midY, midA
     for i = 0, TWEEN_STEPS - 1 do
         local t = i / TWEEN_STEPS
-        local alpha = stepAlpha(i)
-        local x = px + (cx - px) * t
-        local y = py + (cy - py) * t
-        fn(x, y, alpha)
+        local x = px + (endX - px) * t
+        local y = py + (endY - py) * t
+        local a = lerpAngle(pa, endA, t)
+        if i == mid then
+            midX, midY, midA = x, y, a
+        else
+            fn(x, y, a, TRAIL_ALPHA)
+        end
+    end
+    if midX then
+        fn(midX, midY, midA, 1.0)
     end
 end
 

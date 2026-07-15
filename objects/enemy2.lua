@@ -191,7 +191,7 @@ function Enemy2.draw(layers)
     end
     for _, p in ipairs(projectiles) do
         layers.scene:add(function()
-            Trail.drawInline(p, function(tx, ty, alpha)
+            Trail.drawInline(p, function(tx, ty, angle, alpha)
                 love.graphics.setColor(0.3, 0.7, 1, alpha)
                 local r = p.size
                 love.graphics.rectangle("fill", tx - r / 2, ty - r / 2, r, r * 2)

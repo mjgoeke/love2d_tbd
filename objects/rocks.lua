@@ -2,6 +2,7 @@ local Rocks = {}
 
 local Config = require("config")
 local Trail = require("trail")
+local loadImagePair = require("image_loader")
 
 ---@class RockInstance
 ---@field x number       center x
@@ -31,32 +32,7 @@ local EXPLOSION_FRAME_TIME = 1 / EXPLOSION_FPS
 
 function Rocks.load()
     for i = 1, 5 do
-        local src = love.graphics.newImage("objects/rock" .. i .. ".png")
-        local sw, sh = src:getWidth(), src:getHeight()
-        local dw, dh = math.floor(sw / 4), math.floor(sh / 4)
-        local c = love.graphics.newCanvas(dw, dh)
-        love.graphics.setCanvas(c)
-        love.graphics.clear(0, 0, 0, 0)
-        love.graphics.draw(src, 0, 0, 0, dw / sw, dh / sh)
-        love.graphics.setCanvas()
-        rockImages[i] = love.graphics.newImage(c:newImageData())
-
-        -- Load emission texture if it exists, otherwise fall back to the regular image
-        local emitPath = "objects/rock" .. i .. "_emit.png"
-        local info = love.filesystem.getInfo(emitPath)
-        if info then
-            local esrc = love.graphics.newImage(emitPath)
-            local esw, esh = esrc:getWidth(), esrc:getHeight()
-            local edw, edh = math.floor(esw / 4), math.floor(esh / 4)
-            local ec = love.graphics.newCanvas(edw, edh)
-            love.graphics.setCanvas(ec)
-            love.graphics.clear(0, 0, 0, 0)
-            love.graphics.draw(esrc, 0, 0, 0, edw / esw, edh / esh)
-            love.graphics.setCanvas()
-            rockEmissionImages[i] = love.graphics.newImage(ec:newImageData())
-        else
-            rockEmissionImages[i] = rockImages[i]
-        end
+        rockImages[i], rockEmissionImages[i] = loadImagePair("objects/rock" .. i .. ".png", 0.25)
     end
     for i = 1, EXPLOSION_FRAME_COUNT do
         explosionFrames[i] = love.graphics.newImage(string.format("assets/explosions/3/%04d.png", i))
@@ -138,7 +114,7 @@ end
 function Rocks.draw(rocks, layers)
     for _, rock in ipairs(rocks) do
         if rock.destroying then
-            local function drawExplosion(tx, ty, alpha)
+            local function drawExplosion(tx, ty, angle, alpha)
                     local frame = math.min(rock.explosionFrame, EXPLOSION_FRAME_COUNT)
                     local img = explosionFrames[frame]
                     local iw, ih = img:getWidth(), img:getHeight()
@@ -149,18 +125,18 @@ function Rocks.draw(rocks, layers)
                     love.graphics.setColor(1, 1, 1, 1)
                 end
             layers.scene:add(function() Trail.drawInline(rock, drawExplosion) end)
-            layers.emit:add(function () drawExplosion(rock.x, rock.y, 1) end)
+            layers.emit:add(function () drawExplosion(rock.x, rock.y, 0, 1) end)
         else
-            local function drawRock(tx, ty, alpha, img)
+            local function drawRock(tx, ty, angle, alpha, img)
                 local iw, ih = img:getWidth(), img:getHeight()
                 local scale = rock.size / math.max(iw, ih)
                 love.graphics.setColor(1, 1, 1, alpha)
-                love.graphics.draw(img, tx, ty, rock.angle, scale, scale, iw / 2, ih / 2)
+                love.graphics.draw(img, tx, ty, angle, scale, scale, iw / 2, ih / 2)
                 love.graphics.setColor(1, 1, 1, 1)
             end
 
-            layers.scene:add(function() Trail.drawInline(rock, function(tx, ty, alpha) drawRock(tx, ty, alpha, rock.image) end) end)
-            layers.emit:add(function() drawRock(rock.x, rock.y, 0.5, rock.imageEmit) end)
+            layers.scene:add(function() Trail.drawInline(rock, function(tx, ty, angle, alpha) drawRock(tx, ty, angle, alpha, rock.image) end) end)
+            layers.emit:add(function() drawRock(rock.x, rock.y, rock.angle, 0.5, rock.imageEmit) end)
         end
     end
 end

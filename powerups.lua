@@ -1,7 +1,10 @@
+local Config = require("config")
+
 local Powerups = {}
 
-local FALL_SPEED = 120
-local POWERUP_SIZE = 16
+
+local FALL_SPEED = 100 * Config.SCALE
+local POWERUP_SIZE = 30 * Config.SCALE
 local DROP_CHANCE = 0.15  -- 15% chance per destroyed rock
 
 ---@class PowerupItem
