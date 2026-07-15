@@ -11,7 +11,7 @@ local PARTICLE_LIFETIME = 0.4
 local EMIT_INTERVAL = PARTICLE_LIFETIME / PARTICLE_COUNT
 local PARTICLE_SPEED = 200 * Config.SCALE
 local PARTICLE_SPREAD = 12 * Config.SCALE   -- lateral randomness
-local PARTICLE_START_SIZE = 60 * Config.SCALE
+local PARTICLE_START_SIZE = 25 * Config.SCALE
 local PARTICLE_END_SIZE = 1 * Config.SCALE
 
 function ExhaustParticleSystem.load()

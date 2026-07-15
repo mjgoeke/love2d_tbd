@@ -57,6 +57,7 @@ function love.load()
     Enemy1.load()
     Enemy2.load()
     Beam.load()
+    Debug.load()
     playerCollideSFX = love.audio.newSource("assets/sfx/player_collide.wav", "static")
     Player.load(RadialLaser)
     -- Load music
@@ -223,11 +224,14 @@ function love.draw()
         love.graphics.push()
     end
     
+    Debug.attachMagnifyShader()
+    
     Player.draw(player)
     Rocks.draw(rocks)
     Enemy1.draw()
     Enemy2.draw()
     Powerups.draw()
+    Debug.detachMagnifyShader()
     
     Debug.drawPlayer(player)
     Debug.drawRocks(rocks)

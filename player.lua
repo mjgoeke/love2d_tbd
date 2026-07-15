@@ -1,7 +1,6 @@
 local Player = {}
 
 local Config = require("config")
-local Input = require("input")
 local ExhaustParticleSystem = require("exhaust_particle_system")
 
 local controlModes = {
@@ -32,7 +31,7 @@ function Player.create()
     local p = {
         x = Config.GAME_WIDTH / 2,
         y = Config.GAME_HEIGHT * 0.83,
-        size = 30 * Config.SCALE,
+        size = 25 * Config.SCALE,
         speed = 325 * Config.SCALE,
         health = 100,
         dx = 0,
@@ -62,15 +61,15 @@ function Player.update(player, dt)
     -- Determine banking based on strafe value from controls
     if strafe < -0.1 then
         if strafe < -0.6 then
-            Player.currentImage = Player.controlMode == "dualStick" and Player.images.left2 or Player.images.right2
+            Player.currentImage = Player.images.left2
         else
-            Player.currentImage = Player.controlMode == "dualStick" and Player.images.left1 or Player.images.right1
+            Player.currentImage = Player.images.left1
         end
     elseif strafe > 0.1 then
         if strafe > 0.6 then
-            Player.currentImage = Player.controlMode == "dualStick" and Player.images.right2 or Player.images.left2
+            Player.currentImage = Player.images.right2
         else
-            Player.currentImage = Player.controlMode == "dualStick" and Player.images.right1 or Player.images.left1
+            Player.currentImage = Player.images.right1
         end
     else
         Player.currentImage = Player.images.middle

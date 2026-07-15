@@ -3,14 +3,22 @@ local Config = require("config")
 
 local Debug = {}
 
-local debugMode = 0;
+local debugMode = 3;
 local showFps = false
 local showBoxes = false
+local showMagnification = true
+local magnifyShader = nil
+
+function Debug.load()
+    magnifyShader = love.graphics.newShader("assets/shaders/magnify_debug.glsl")
+    magnifyShader:send("threshold", 0.95)
+end
 
 function Debug.toggle()
-    debugMode = (debugMode + 1) % 3
+    debugMode = (debugMode + 1) % 4
     showFps = debugMode == 1
     showBoxes = debugMode == 2
+    showMagnification = debugMode == 3
     if showFps then
         love.window.setVSync(0)
     else
@@ -123,6 +131,37 @@ function Debug.drawFPS()
     love.graphics.setColor(1, 1, 1, 1)
     love.graphics.print(text, textX, textY)
     love.graphics.setColor(1, 1, 1, 1)
+end
+
+local _origDraw = nil
+
+-- Activate the magnification-detection shader (call before drawing game objects)
+-- Wraps love.graphics.draw to send texture dimensions per draw call.
+function Debug.attachMagnifyShader()
+    if showMagnification and magnifyShader then
+        love.graphics.setShader(magnifyShader)
+        if not _origDraw then
+            _origDraw = love.graphics.draw
+        end
+        love.graphics.draw = function(drawable, ...)
+            -- Send texture dimensions if the drawable is an Image or Canvas
+            if drawable.getDimensions then
+                local w, h = drawable:getDimensions()
+                magnifyShader:send("tex_dimensions", {w, h})
+            end
+            _origDraw(drawable, ...)
+        end
+    end
+end
+
+-- Deactivate the magnification-detection shader (call after drawing game objects)
+function Debug.detachMagnifyShader()
+    if showMagnification and magnifyShader then
+        love.graphics.setShader()
+        if _origDraw then
+            love.graphics.draw = _origDraw
+        end
+    end
 end
 
 return Debug
