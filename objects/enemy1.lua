@@ -116,7 +116,7 @@ local function computeDodge(enemy, rocks)
         local dy = rock.y - enemy.y
         if dy < -rock.size or dy > DODGE_RANGE_Y then goto cont end
         -- Horizontal overlap check
-        local rockCx = rock.x + rock.size / 2
+        local rockCx = rock.x
         local dx = rockCx - enemy.x
         if math.abs(dx) < DODGE_RANGE_X + rock.size / 2 then
             -- The rock is in our danger zone; accumulate threat on each side
@@ -194,7 +194,7 @@ function Enemies.update(enemies_unused, player, rocks, dt)
     -- Update projectiles
     for i = #projectiles, 1, -1 do
         local p = projectiles[i]
-        Trail.recordInline(p, 5)
+        Trail.recordInline(p)
         p.x = p.x + p.vx * dt
         p.y = p.y + p.vy * dt
         p.time = p.time + dt
@@ -298,7 +298,6 @@ function Enemies.draw(layers)
                 love.graphics.setColor(1, 0.5, 0.2, alpha)
                 love.graphics.circle("fill", tx, ty, p.size * 0.8)
             end)
-            drawProjectile(p)
         end)
     end
 end

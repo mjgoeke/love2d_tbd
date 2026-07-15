@@ -43,7 +43,7 @@ end
 ---@param rock RockInstance
 function Collision.getRockCrossBoxes(rock)
     local s = rock.size
-    local cx, cy = rock.x, rock.y
+    local cx, cy = rock.x - s / 2, rock.y - s / 2  -- top-left from center
 
     -- center box: 70% of size, offset by 15% on each side
     local cFrac = 0.70

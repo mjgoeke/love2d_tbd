@@ -47,6 +47,7 @@ function love.load()
     love.graphics.setDefaultFilter("linear", "linear")
     -- Wrap newImage to auto-enable mipmaps with sharpness bias of 1
     local _origNewImage = love.graphics.newImage
+    ---@diagnostic disable-next-line: duplicate-set-field
     love.graphics.newImage = function(path, ...)
         local img = _origNewImage(path, {mipmaps = true})
         img:setMipmapFilter("linear", 1)
@@ -68,14 +69,14 @@ function love.load()
     musicIntro = love.audio.newSource("assets/music/mind_game.mp3", "static")
     musicLoop = musicIntro
     musicLoop:setLooping(true)
-    startGame()
+    StartGame()
 end
 
 function love.resize(w, h)
     push:resize(w, h)
 end
 
-function startGame()
+function StartGame()
     player = Player.create()
     rocks = Rocks.reset()
     Enemy1.reset()
@@ -110,7 +111,7 @@ function love.update(dt)
     end
 
     if gameOver and Input.pressed("restart") then
-        startGame()
+        StartGame()
     end
     if Input.pressed("debug") then
         Debug.toggle()
@@ -148,7 +149,7 @@ function love.update(dt)
     -- Projectile vs rock collisions (spawn powerups from destroyed rocks)
     if player.weaponState then
         Collision.checkProjectilesRocks(player.weapon, player.weaponState, rocks, function(rock, weapon)
-            Powerups.trySpawn(rock.x + rock.size / 2, rock.y + rock.size / 2)
+            Powerups.trySpawn(rock.x, rock.y)
             score = score + 2 -- points for destroying a rock
         end)
         -- Player weapon vs enemies

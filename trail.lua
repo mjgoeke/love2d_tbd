@@ -1,125 +1,119 @@
---- Trail: records recent positions and draws ghost copies to show movement.
+--- Trail: motion blur by tweening between previous and current position.
 ---
---- Two usage patterns:
----
---- 1) Instance trail (for long-lived objects like enemies):
----        local trail = Trail.new(6)
----        trail:record(x, y, angle)       -- call in update
----        trail:draw(function(x, y, angle, alpha) ... end)  -- call in draw
----
---- 2) Inline trail (for short-lived projectiles):
----        Trail.record(proj, length)      -- call in update; stores trail on proj
----        Trail.draw(proj, function(x, y, alpha) ... end)   -- call in draw
+--- Keeps only two snapshots (prev + current). On draw, lerps TWEEN_STEPS
+--- copies between them. All ghosts use TRAIL_ALPHA except the middle one
+--- which draws at full opacity (1.0).
 
----@class TrailPoint
----@field x number
----@field y number
----@field angle number
+local TRAIL_ALPHA = 0.1
+local TWEEN_STEPS = 20
 
 ---@class Trail
----@field points TrailPoint[]
----@field length number
----@field head number
----@field count number
+---@field prevX number
+---@field prevY number
+---@field prevAngle number
+---@field curX number
+---@field curY number
+---@field curAngle number
+---@field hasPrev boolean
+---@field drawFn fun(x: number, y: number, angle: number, alpha: number)
 local Trail = {}
 Trail.__index = Trail
 
----@param length number Number of ghost positions to keep (default 5)
----@return Trail
-function Trail.new(length)
-    length = length or 5
-    local self = setmetatable({
-        points = {},
-        length = length,
-        head = 0,
-        count = 0,
-    }, Trail)
-    -- Pre-allocate slots
-    for i = 1, length do
-        self.points[i] = { x = 0, y = 0, angle = 0 }
-    end
-    return self
+--- Helper: shortest-path angle lerp.
+local function lerpAngle(a, b, t)
+    local diff = (b - a) % (2 * math.pi)
+    if diff > math.pi then diff = diff - 2 * math.pi end
+    return a + diff * t
 end
 
---- Record a position snapshot (instance method).
+--- Return the alpha for a given step index.
+local function stepAlpha(i)
+    local mid = math.floor(TWEEN_STEPS / 2)
+    if i == mid then return 1.0 end
+    return TRAIL_ALPHA
+end
+
+---@param drawFn fun(x: number, y: number, angle: number, alpha: number)
+---@return Trail
+function Trail.new(drawFn)
+    return setmetatable({
+        prevX = 0, prevY = 0, prevAngle = 0,
+        curX = 0, curY = 0, curAngle = 0,
+        hasPrev = false,
+        drawFn = drawFn,
+    }, Trail)
+end
+
+--- Record current position. Shifts current → prev automatically.
 ---@param x number
 ---@param y number
 ---@param angle? number
 function Trail:record(x, y, angle)
-    self.head = (self.head % self.length) + 1
-    local pt = self.points[self.head]
-    pt.x = x
-    pt.y = y
-    pt.angle = angle or 0
-    if self.count < self.length then
-        self.count = self.count + 1
+    angle = angle or 0
+    if self.hasPrev then
+        self.prevX = self.curX
+        self.prevY = self.curY
+        self.prevAngle = self.curAngle
+    end
+    self.curX = x
+    self.curY = y
+    self.curAngle = angle
+    self.hasPrev = true
+end
+
+--- Draw tweened ghosts from prev → current.
+function Trail:draw()
+    if not self.hasPrev then return end
+    local fn = self.drawFn
+    if not fn then return end
+    for i = 0, TWEEN_STEPS - 1 do
+        local t = i / TWEEN_STEPS
+        local alpha = stepAlpha(i)
+        local x = self.prevX + (self.curX - self.prevX) * t
+        local y = self.prevY + (self.curY - self.prevY) * t
+        local a = lerpAngle(self.prevAngle, self.curAngle, t)
+        fn(x, y, a, alpha)
     end
 end
 
---- Draw ghost copies from oldest to newest (instance method).
---- The callback receives (x, y, angle, alpha) where alpha fades from ~0 to ~0.5.
----@param fn fun(x: number, y: number, angle: number, alpha: number)
-function Trail:draw(fn)
-    if self.count < 2 then return end
-    -- Walk from oldest to newest (skip the newest which is the real object)
-    local n = self.count - 1  -- don't draw the current position
-    for i = 1, n do
-        local idx = ((self.head - self.count + i - 1) % self.length) + 1
-        local pt = self.points[idx]
-        local alpha = (i / (n + 1)) * 0.5  -- fade: oldest ≈ 0, newest ghost ≈ 0.45
-        fn(pt.x, pt.y, pt.angle, alpha)
-    end
-end
-
---- Reset all recorded positions.
+--- Reset trail state.
 function Trail:reset()
-    self.head = 0
-    self.count = 0
+    self.hasPrev = false
 end
 
 ---------------------------------------------------------------------------
 -- Static helpers for inline projectile trails
--- Stores trail data directly on the projectile table as _trail / _trailHead / _trailCount.
 ---------------------------------------------------------------------------
 
---- Record a position on a projectile table (static function).
+--- Record position on a projectile table (stores prev + current directly).
 ---@param obj table  Any table with x, y fields (and optionally angle)
----@param length? number  Trail length (default 4)
-function Trail.recordInline(obj, length)
-    length = length or 4
-    if not obj._trail then
-        obj._trail = {}
-        obj._trailHead = 0
-        obj._trailCount = 0
-        obj._trailLen = length
-        for i = 1, length do
-            obj._trail[i] = { x = 0, y = 0 }
-        end
+function Trail.recordInline(obj)
+    local angle = obj.angle or 0
+    if obj._trailHas then
+        obj._trailPX = obj._trailCX
+        obj._trailPY = obj._trailCY
+        obj._trailPA = obj._trailCA
     end
-    local head = (obj._trailHead % obj._trailLen) + 1
-    obj._trailHead = head
-    local pt = obj._trail[head]
-    pt.x = obj.x
-    pt.y = obj.y
-    if obj._trailCount < obj._trailLen then
-        obj._trailCount = obj._trailCount + 1
-    end
+    obj._trailCX = obj.x
+    obj._trailCY = obj.y
+    obj._trailCA = angle
+    obj._trailHas = true
 end
 
---- Draw inline trail ghosts for a projectile (static function).
+--- Draw tweened inline trail ghosts between prev and current position.
 ---@param obj table
 ---@param fn fun(x: number, y: number, alpha: number)
 function Trail.drawInline(obj, fn)
-    if not obj._trail or obj._trailCount < 2 then return end
-    local len = obj._trailLen
-    local count = obj._trailCount
-    local head = obj._trailHead
-    local n = count - 1
-    for i = 1, n do
-        local idx = ((head - count + i - 1) % len) + 1
-        local pt = obj._trail[idx]
-        local alpha = (i / (n + 1)) * 0.45
-        fn(pt.x, pt.y, alpha)
+    if not obj._trailHas then return end
+    local px, py = obj._trailPX, obj._trailPY
+    if not px then return end  -- need at least one prev
+    local cx, cy = obj._trailCX, obj._trailCY
+    for i = 0, TWEEN_STEPS - 1 do
+        local t = i / TWEEN_STEPS
+        local alpha = stepAlpha(i)
+        local x = px + (cx - px) * t
+        local y = py + (cy - py) * t
+        fn(x, y, alpha)
     end
 end
 

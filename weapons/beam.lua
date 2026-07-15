@@ -2,6 +2,7 @@ local Beam = {}
 
 local Config = require("config")
 local Input = require("input")
+local Trail = require("trail")
 
 ---@class BeamState
 ---@field projectiles table[]
@@ -16,6 +17,7 @@ local Input = require("input")
 ---@field playerY number
 ---@field playerSize number
 ---@field playerAngle number
+---@field trail Trail
 
 -- Animation duration for the beam to narrow from full width to 2px
 local FOCUS_TIME = 0.3
@@ -48,7 +50,8 @@ end
 ---@param player PlayerInstance
 ---@return BeamState
 function Beam.create(player)
-    return {
+    local state
+    state = {
         projectiles = {},  -- used by collision system when beam is active
         firing = false,
         focusTimer = 0,    -- counts up to FOCUS_TIME
@@ -56,8 +59,22 @@ function Beam.create(player)
         holdTimer = 0,     -- how long beam has been held
         cooldownTimer = 0, -- cooldown remaining before next use
         overheated = false,-- true when max hold exceeded
-        level = 1
+        level = 1,
+        trail = Trail.new(function(x, y, angle, alpha)
+            local beamLength = Config.GAME_WIDTH
+            love.graphics.push()
+            love.graphics.translate(x, y)
+            love.graphics.rotate(angle)
+            -- Ghost glow
+            love.graphics.setColor(GLOW_COLOR[1], GLOW_COLOR[2], GLOW_COLOR[3], GLOW_COLOR[4] * alpha)
+            love.graphics.rectangle("fill", -6 * Config.SCALE, -beamLength, 12 * Config.SCALE, beamLength)
+            -- Ghost core
+            love.graphics.setColor(ACTIVE_COLOR[1], ACTIVE_COLOR[2], ACTIVE_COLOR[3], alpha)
+            love.graphics.rectangle("fill", -BEAM_MIN_WIDTH / 2, -beamLength, BEAM_MIN_WIDTH, beamLength)
+            love.graphics.pop()
+        end),
     }
+    return state
 end
 
 Beam.maxLevel = 99
@@ -94,11 +111,15 @@ function Beam.update(state, player, dt)
             state.focused = false
             state.holdTimer = 0
             state.projectiles = {}
+            state.trail:reset()
             if beamSFX then
                 beamSFX:stop()
                 beamSFX:play()
             end
         end
+
+        -- Record beam origin for trail
+        state.trail:record(player.x, player.y, state.playerAngle)
 
         -- Track hold time
         state.holdTimer = state.holdTimer + dt
@@ -187,38 +208,7 @@ end
 ---@param state BeamState
 function Beam.draw(state)
     if not state.firing then return end
-
-    local px = state.playerX
-    local py = state.playerY + state.playerSize * 0.75
-    local pSize = state.playerSize
-    local angle = state.playerAngle or 0
-
-    local t = state.focusTimer / FOCUS_TIME  -- 0 to 1
-    local startWidth = pSize * 4
-    local endWidth = BEAM_MIN_WIDTH
-    local currentWidth = startWidth + (endWidth - startWidth) * t
-
-    local beamLength = py*2  -- length from player to edge of screen (approximate)
-
-    love.graphics.push()
-    love.graphics.translate(px, py - pSize / 2)
-    love.graphics.rotate(angle)
-
-    if state.focused then
-        -- Draw outer glow
-        love.graphics.setColor(GLOW_COLOR)
-        love.graphics.rectangle("fill", -6 * Config.SCALE, -beamLength, 12 * Config.SCALE, beamLength)
-
-        -- Draw active beam
-        love.graphics.setColor(ACTIVE_COLOR)
-        love.graphics.rectangle("fill", -endWidth / 2, -beamLength, endWidth, beamLength)
-    else
-        -- Draw focusing beam as a uniform-width rectangle that narrows over time
-        love.graphics.setColor(FOCUS_COLOR[1], FOCUS_COLOR[2], FOCUS_COLOR[3], FOCUS_COLOR[4] * t)
-        love.graphics.rectangle("fill", -currentWidth / 2, -beamLength, currentWidth, beamLength)
-    end
-
-    love.graphics.pop()
+    state.trail:draw()
     love.graphics.setColor(1, 1, 1)
 end
 

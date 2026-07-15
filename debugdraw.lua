@@ -3,10 +3,10 @@ local Config = require("config")
 
 local Debug = {}
 
-local debugMode = 3;
+local debugMode = 0;
 local showFps = false
 local showBoxes = false
-local showMagnification = true
+local showMagnification = false
 local magnifyShader = nil
 
 function Debug.load()
@@ -145,6 +145,7 @@ function Debug.attachMagnifyShader()
         if not _origDraw then
             _origDraw = love.graphics.draw
         end
+        ---@diagnostic disable-next-line: duplicate-set-field
         love.graphics.draw = function(drawable, ...)
             -- Send texture dimensions if the drawable is an Image or Canvas
             if drawable.getDimensions then

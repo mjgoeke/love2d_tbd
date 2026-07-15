@@ -154,7 +154,7 @@ function Enemy2.update(_, player, _, dt)
     -- Update projectiles
     for i = #projectiles, 1, -1 do
         local p = projectiles[i]
-        Trail.recordInline(p, 5)
+        Trail.recordInline(p)
         p.x = p.x + p.vx * dt
         p.y = p.y + p.vy * dt
         p.time = p.time + dt
@@ -196,11 +196,6 @@ function Enemy2.draw(layers)
                 local r = p.size
                 love.graphics.rectangle("fill", tx - r / 2, ty - r / 2, r, r * 2)
             end)
-            local cx, cy = p.x, p.y
-            local r = p.size
-            love.graphics.setColor(0.3, 0.7, 1, 0.85)
-            love.graphics.rectangle("fill", cx - r / 2, cy - r / 2, r, r * 2)
-            love.graphics.setColor(1, 1, 1, 1)
         end)
     end
 end

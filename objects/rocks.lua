@@ -1,17 +1,18 @@
 local Rocks = {}
 
 local Config = require("config")
+local Trail = require("trail")
 
 ---@class RockInstance
----@field x number
----@field y number
+---@field x number       center x
+---@field y number       center y
 ---@field size number
 ---@field health number
 ---@field speed number
 ---@field image love.Image
----@field imageIndex number
----@field rotation number
----@field rotSpeed number
+---@field imageEmit love.Image
+---@field angle number
+---@field angleSpeed number
 ---@field destroying? boolean
 ---@field destroyWeapon? table
 ---@field explosionTimer? number
@@ -93,6 +94,7 @@ function Rocks.update(rocks, dt)
         if math.random() < 0.10 then -- 10% chance
             local imgIdx = math.random(1, #rockImages)
             local img = rockImages[imgIdx]
+            local imgEmit = rockEmissionImages[imgIdx]
             local s = math.random(20, 80) * Config.SCALE
             table.insert(rocks, {
                 x = math.random(0, Config.GAME_WIDTH),
@@ -101,9 +103,9 @@ function Rocks.update(rocks, dt)
                 health = s,
                 speed = math.random(100, 300) * Config.SCALE,
                 image = img,
-                imageIndex = imgIdx,
-                rotation = math.random() * math.pi * 2,
-                rotSpeed = (math.random() - 0.5) * 4
+                imageEmit = imgEmit,
+                angleSpeed = (math.random() - 0.5) * 4,
+                angle = math.random() * math.pi * 2
             })
         end
         spawnTimer = 0.3
@@ -117,13 +119,16 @@ function Rocks.update(rocks, dt)
             rock.explosionFrame = math.floor(rock.explosionTimer / EXPLOSION_FRAME_TIME) + 1
             -- Keep drifting in the rock's original direction
             rock.y = rock.y + rock.speed * dt
+            -- Keep recording trail during explosion
+            Trail.recordInline(rock)
             -- Remove rock once all frames have played
             if rock.explosionFrame > EXPLOSION_FRAME_COUNT then
                 table.remove(rocks, i)
             end
         else
             rock.y = rock.y + rock.speed * dt
-            rock.rotation = rock.rotation + rock.rotSpeed * dt
+            rock.angle = rock.angle + rock.angleSpeed * dt
+            Trail.recordInline(rock)
         end
     end
 end
@@ -133,34 +138,29 @@ end
 function Rocks.draw(rocks, layers)
     for _, rock in ipairs(rocks) do
         if rock.destroying then
-            local drawExplosion = function()
-                local frame = math.min(rock.explosionFrame, EXPLOSION_FRAME_COUNT)
-                local img = explosionFrames[frame]
+            local function drawExplosion(tx, ty, alpha)
+                    local frame = math.min(rock.explosionFrame, EXPLOSION_FRAME_COUNT)
+                    local img = explosionFrames[frame]
+                    local iw, ih = img:getWidth(), img:getHeight()
+                    local explosionSize = rock.size * 2
+                    local scale = explosionSize / math.max(iw, ih)
+                    love.graphics.setColor(1, 1, 1, alpha)
+                    love.graphics.draw(img, tx, ty, 0, scale, scale, iw / 2, ih / 2)
+                    love.graphics.setColor(1, 1, 1, 1)
+                end
+            layers.scene:add(function() Trail.drawInline(rock, drawExplosion) end)
+            layers.emit:add(function () drawExplosion(rock.x, rock.y, 1) end)
+        else
+            local function drawRock(tx, ty, alpha, img)
                 local iw, ih = img:getWidth(), img:getHeight()
-                local explosionSize = rock.size * 2
-                local scale = explosionSize / math.max(iw, ih)
-                local cx = rock.x + rock.size / 2
-                local cy = rock.y + rock.size / 2
-                love.graphics.draw(img, cx, cy, 0, scale, scale, iw / 2, ih / 2)
+                local scale = rock.size / math.max(iw, ih)
+                love.graphics.setColor(1, 1, 1, alpha)
+                love.graphics.draw(img, tx, ty, rock.angle, scale, scale, iw / 2, ih / 2)
+                love.graphics.setColor(1, 1, 1, 1)
             end
 
-            layers.scene:add(drawExplosion)
-            layers.emit:add(drawExplosion)
-        else
-            layers.scene:add(function()
-                local img = rock.image
-                local iw, ih = img:getWidth(), img:getHeight()
-                local scale = rock.size / math.max(iw, ih)
-                love.graphics.draw(img, rock.x + rock.size / 2, rock.y + rock.size / 2,
-                    rock.rotation, scale, scale, iw / 2, ih / 2)
-            end)
-            layers.emit:add(function()
-                local img = rockEmissionImages[rock.imageIndex] or rock.image
-                local iw, ih = img:getWidth(), img:getHeight()
-                local scale = rock.size / math.max(iw, ih)
-                love.graphics.draw(img, rock.x + rock.size / 2, rock.y + rock.size / 2,
-                    rock.rotation, scale, scale, iw / 2, ih / 2)
-            end)
+            layers.scene:add(function() Trail.drawInline(rock, function(tx, ty, alpha) drawRock(tx, ty, alpha, rock.image) end) end)
+            layers.emit:add(function() drawRock(rock.x, rock.y, 0.5, rock.imageEmit) end)
         end
     end
 end

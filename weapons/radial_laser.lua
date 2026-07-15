@@ -87,7 +87,7 @@ function RadialLaser.update(state, player, dt)
     -- Move projectiles
     for i = #state.projectiles, 1, -1 do
         local p = state.projectiles[i]
-        Trail.recordInline(p, 4)
+        Trail.recordInline(p)
         p.x = p.x + p.vx * dt
         p.y = p.y + p.vy * dt
 
@@ -119,13 +119,6 @@ function RadialLaser.draw(state)
             love.graphics.rectangle("fill", -p.w / 2, -p.h / 2, p.w, p.h)
             love.graphics.pop()
         end)
-        -- Main projectile
-        love.graphics.setColor(cfg.color)
-        love.graphics.push()
-        love.graphics.translate(p.x + p.w / 2, p.y + p.h / 2)
-        love.graphics.rotate(math.atan2(p.vx, -p.vy))
-        love.graphics.rectangle("fill", -p.w / 2, -p.h / 2, p.w, p.h)
-        love.graphics.pop()
     end
     love.graphics.setColor(1, 1, 1)
 end

@@ -1,4 +1,5 @@
 local Player = {}
+local Beam = require("weapons.beam")
 
 local Config = require("config")
 local ExhaustParticleSystem = require("exhaust_particle_system")
@@ -12,7 +13,7 @@ Player.images = {}
 Player.currentImage = nil
 Player.controlMode = "dualStick"
 
-local defaultWeapon = nil
+local defaultWeapon = Beam
 
 function Player.load(weapon)
     Player.images = {
@@ -27,6 +28,9 @@ function Player.load(weapon)
     defaultWeapon = weapon
 end
 
+---@alias WeaponModule {create: (fun(player: PlayerInstance): WeaponState), update: (fun(state: WeaponState, player: PlayerInstance, dt: number)), fire: (fun(state: WeaponState, player: PlayerInstance)), draw: (fun(state: WeaponState)), getProjectiles: (fun(state: WeaponState): table[]), removeProjectile: (fun(state: WeaponState, i: number))}
+---@alias WeaponState BeamState|LaserState|RadialLaserState
+
 ---@class PlayerInstance
 ---@field x number
 ---@field y number
@@ -37,8 +41,8 @@ end
 ---@field dy number
 ---@field maxDx number
 ---@field acceleration number
----@field weapon table?
----@field weaponState table?
+---@field weapon WeaponModule
+---@field weaponState WeaponState?
 ---@field angle number
 ---@field exhaust ExhaustParticleSystem
 ---@return PlayerInstance
@@ -58,9 +62,7 @@ function Player.create()
         angle = 0,  -- rotation angle in radians (0 = facing up)
         exhaust = ExhaustParticleSystem.new()
     }
-    if p.weapon then
-        p.weaponState = p.weapon.create(p)
-    end
+    p.weaponState = p.weapon.create(p)
     return p
 end
 
