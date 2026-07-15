@@ -14,6 +14,11 @@ local GLOW_COLOR = {0.7, 0.85, 1, 0.3}
 local BEAM_MIN_WIDTH = 2 * Config.SCALE
 local DAMAGE = 100
 
+-- Max hold time and cooldown
+local BASE_MAX_HOLD = 0.5   -- seconds the beam can be held at level 1
+local HOLD_PER_LEVEL = 0.25 -- extra hold time per level
+local COOLDOWN_TIME = 0.5   -- seconds before beam can fire again
+
 local beamSFX = nil
 local beamStopSFX = nil
 
@@ -30,6 +35,9 @@ function Beam.create(player)
         firing = false,
         focusTimer = 0,    -- counts up to FOCUS_TIME
         focused = false,   -- true once narrowing animation is complete
+        holdTimer = 0,     -- how long beam has been held
+        cooldownTimer = 0, -- cooldown remaining before next use
+        overheated = false,-- true when max hold exceeded
         level = 1
     }
 end
@@ -46,16 +54,49 @@ function Beam.update(state, player, dt)
     state.playerY = player.y
     state.playerSize = player.size
 
-    if love.keyboard.isDown("space") then
+    -- Tick cooldown
+    if state.cooldownTimer > 0 then
+        state.cooldownTimer = state.cooldownTimer - dt
+        if state.cooldownTimer <= 0 then
+            state.cooldownTimer = 0
+            state.overheated = false
+        end
+    end
+
+    local maxHold = BASE_MAX_HOLD + HOLD_PER_LEVEL * (state.level - 1)
+
+    if love.keyboard.isDown("space") and not state.overheated then
         if not state.firing then
             state.firing = true
             state.focusTimer = 0
             state.focused = false
+            state.holdTimer = 0
             state.projectiles = {}
             if beamSFX then
                 beamSFX:stop()
                 beamSFX:play()
             end
+        end
+
+        -- Track hold time
+        state.holdTimer = state.holdTimer + dt
+        if state.holdTimer >= maxHold then
+            -- Overheated: force stop and start cooldown
+            state.overheated = true
+            state.cooldownTimer = COOLDOWN_TIME
+            if beamSFX then
+                beamSFX:stop()
+                if beamStopSFX then
+                    beamStopSFX:stop()
+                    beamStopSFX:play()
+                end
+            end
+            state.firing = false
+            state.focused = false
+            state.focusTimer = 0
+            state.holdTimer = 0
+            state.projectiles = {}
+            return
         end
 
         if not state.focused then
@@ -93,9 +134,14 @@ function Beam.update(state, player, dt)
                 beamStopSFX:play()
             end
         end
+        if state.firing then
+            -- Start cooldown when releasing normally too
+            state.cooldownTimer = COOLDOWN_TIME
+        end
         state.firing = false
         state.focused = false
         state.focusTimer = 0
+        state.holdTimer = 0
         state.projectiles = {}
     end
 end
