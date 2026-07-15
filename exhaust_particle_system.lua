@@ -49,7 +49,7 @@ function ExhaustParticleSystem:update(dt, px, py, angle, emit)
             size = PARTICLE_START_SIZE + (math.random() - 0.5) * 20 * Config.SCALE,
             angle = math.random() * math.pi * 2,
             angularVelocity = (math.random() - 0.5) * 10,
-            opacity = 0.5 + math.random() * 0.5,
+            opacity = math.random(),
         })
     end
 

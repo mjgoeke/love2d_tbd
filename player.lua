@@ -4,8 +4,14 @@ local Config = require("config")
 local Input = require("input")
 local ExhaustParticleSystem = require("exhaust_particle_system")
 
+local controlModes = {
+    dualStick = require("controls_dualstick"),
+    singleStick = require("controls_singlestick"),
+}
+
 Player.images = {}
 Player.currentImage = nil
+Player.controlMode = "singleStick"
 
 local defaultWeapon = nil
 
@@ -45,55 +51,32 @@ function Player.create()
 end
 
 function Player.update(player, dt)
-    -- Get analog move vector (±1 for keyboard, fractional for stick)
-    local mx, my = Input.get("move")
+    -- Delegate movement/aiming to the active control mode
+    local controls = controlModes[Player.controlMode]
+    local strafe, shouldEmit = controls.update(player, dt)
 
-    player.dx = mx * 0.3 + player.dx *.8 -- simple smoothing for analog inputs 
-    player.dy = my * 0.3 + player.dy *.8 -- simple smoothing for analog inputs 
-    
-    player.x = player.x + player.dx * player.speed * dt
-    player.y = player.y + player.dy * player.speed * dt
-    --player.x = player.x + mx * player.speed * dt
-    --player.y = player.y + my * player.speed * dt
-    
     -- Clamp player center within screen bounds
     player.x = math.max(0, math.min(Config.GAME_WIDTH, player.x))
     player.y = math.max(0, math.min(Config.GAME_HEIGHT, player.y))
 
-    -- Update aim angle from right stick
-    local ax, ay = Input.get("aim")
-    if math.abs(ax) > 0 or math.abs(ay) > 0 then
-        local target = math.atan2(ax, -ay)
-        -- Shortest-path delta to avoid wraparound snap
-        local diff = (target - player.angle + math.pi) % (2 * math.pi) - math.pi
-        player.angle = player.angle + diff * .1
-    end
-
-    -- Determine banking based on movement relative to facing direction
-    -- Project movement onto the player's local right axis (perpendicular to angle)
-    local rightX = math.cos(player.angle)   -- right-pointing unit vector relative to facing
-    local rightY = math.sin(player.angle)
-    local strafe = mx * rightX + my * rightY  -- dot product: positive = moving right of facing dir
-
+    -- Determine banking based on strafe value from controls
     if strafe < -0.1 then
         if strafe < -0.6 then
-            Player.currentImage = Player.images.left2
+            Player.currentImage = Player.controlMode == "dualStick" and Player.images.left2 or Player.images.right2
         else
-            Player.currentImage = Player.images.left1
+            Player.currentImage = Player.controlMode == "dualStick" and Player.images.left1 or Player.images.right1
         end
     elseif strafe > 0.1 then
         if strafe > 0.6 then
-            Player.currentImage = Player.images.right2
+            Player.currentImage = Player.controlMode == "dualStick" and Player.images.right2 or Player.images.left2
         else
-            Player.currentImage = Player.images.right1
+            Player.currentImage = Player.controlMode == "dualStick" and Player.images.right1 or Player.images.left1
         end
     else
         Player.currentImage = Player.images.middle
     end
 
     -- Update exhaust particles
-    --local shouldEmit = (mx * math.sin(player.angle) + my * -math.cos(player.angle)) > 0.1
-    local shouldEmit = math.abs(mx) + math.abs(my) > 0.1
     local emitX = player.x + math.sin(player.angle + math.pi) * player.size
     local emitY = player.y - math.cos(player.angle + math.pi) * player.size
     player.exhaust:update(dt, emitX, emitY, player.angle, shouldEmit)
