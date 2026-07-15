@@ -3,6 +3,7 @@ local Enemies = {}
 local Config = require("config")
 local Rocks = require("objects.rocks")
 local Trail = require("trail")
+local BulletManager = require("bullet_manager")
 
 ---@class Enemy1Instance
 ---@field x number
@@ -55,7 +56,7 @@ local EXPLOSION_FPS = 25
 local EXPLOSION_FRAME_TIME = 1 / EXPLOSION_FPS
 
 local enemies = {}
-local projectiles = {}
+local projectileStore = BulletManager.create()
 
 function Enemies.load()
     for i = 1, EXPLOSION_FRAME_COUNT do
@@ -65,7 +66,7 @@ end
 
 function Enemies.reset()
     enemies = {}
-    projectiles = {}
+    projectileStore = BulletManager.create()
     spawnTimer = math.random() * 2 + 1  -- brief initial delay
 end
 
@@ -95,7 +96,7 @@ local function shootAtPlayer(enemy, player)
     if dist < 1 then return end
     local vx = dx / dist * PROJECTILE_SPEED
     local vy = dy / dist * PROJECTILE_SPEED
-    table.insert(projectiles, {
+    BulletManager.add(projectileStore, {
         x = enemy.x,
         y = enemy.y + ENEMY_SIZE * 0.5,
         vx = vx,
@@ -191,19 +192,20 @@ function Enemies.update(enemies_unused, player, rocks, dt)
         end
     end
 
-    -- Update projectiles
-    for i = #projectiles, 1, -1 do
-        local p = projectiles[i]
-        Trail.recordInline(p)
-        p.x = p.x + p.vx * dt
-        p.y = p.y + p.vy * dt
-        p.time = p.time + dt
-        -- Remove if off-screen
-        if p.x < -20 or p.x > Config.GAME_WIDTH + 20
-        or p.y < -20 or p.y > Config.GAME_HEIGHT + 20 then
-            table.remove(projectiles, i)
+    BulletManager.updateLinear(projectileStore, dt, {
+        beforeStep = function(p)
+            Trail.recordInline(p)
+        end,
+        step = function(p, delta)
+            p.x = p.x + p.vx * delta
+            p.y = p.y + p.vy * delta
+            p.time = p.time + delta
+        end,
+        isOut = function(p)
+            return p.x < -20 or p.x > Config.GAME_WIDTH + 20
+                or p.y < -20 or p.y > Config.GAME_HEIGHT + 20
         end
-    end
+    })
 end
 
 ---@param enemy Enemy1Instance
@@ -289,7 +291,7 @@ function Enemies.draw(layers)
 
                 love.graphics.setColor(1, 1, 1, 1)
             end
-    for _, p in ipairs(projectiles) do
+    for _, p in ipairs(BulletManager.list(projectileStore)) do
         layers.scene:add(function() Trail.drawInline(p, function(tx, ty, angle, alpha) drawProjectile(tx, ty, alpha, p) end) end)
         layers.emit:add(function() drawProjectile(p.x, p.y, 1, p) end)
     end
@@ -303,11 +305,11 @@ end
 
 ---@return EnemyProjectile[]
 function Enemies.getProjectiles()
-    return projectiles
+    return BulletManager.list(projectileStore)
 end
 
 function Enemies.removeProjectile(i)
-    table.remove(projectiles, i)
+    BulletManager.remove(projectileStore, i)
 end
 
 return Enemies

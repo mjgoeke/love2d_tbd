@@ -1,5 +1,5 @@
 return {
-    GAME_WIDTH = 640,
-    GAME_HEIGHT = 360,
-    SCALE = 0.6667,
+    GAME_WIDTH = 960,
+    GAME_HEIGHT = 600,
+    SCALE = 0.8,
 }

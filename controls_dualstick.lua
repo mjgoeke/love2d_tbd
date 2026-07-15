@@ -1,8 +1,9 @@
 local Input = require("input")
+local Config = require("config")
 
 local DualStick = {}
 
-local THRUST_ACCEL = 800  -- acceleration in pixels/s² (before Config.SCALE)
+local THRUST_ACCEL = 1200 * Config.SCALE -- acceleration in pixels/s² (before Config.SCALE)
 local DRAG = 0.97         -- per-frame drag at 60fps
 
 --[[

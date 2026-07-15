@@ -3,9 +3,10 @@ local Beam = {}
 local Config = require("config")
 local Input = require("input")
 local Trail = require("trail")
+local BulletManager = require("bullet_manager")
 
 ---@class BeamState
----@field projectiles table[]
+---@field bullets BulletStore
 ---@field firing boolean
 ---@field focusTimer number
 ---@field focused boolean
@@ -52,7 +53,7 @@ end
 function Beam.create(player)
     local state
     state = {
-        projectiles = {},  -- used by collision system when beam is active
+        bullets = BulletManager.create(),
         firing = false,
         focusTimer = 0,    -- counts up to FOCUS_TIME
         focused = false,   -- true once narrowing animation is complete
@@ -110,7 +111,7 @@ function Beam.update(state, player, dt)
             state.focusTimer = 0
             state.focused = false
             state.holdTimer = 0
-            state.projectiles = {}
+            BulletManager.clear(state.bullets)
             state.trail:reset()
             if beamSFX then
                 beamSFX:stop()
@@ -138,7 +139,7 @@ function Beam.update(state, player, dt)
             state.focused = false
             state.focusTimer = 0
             state.holdTimer = 0
-            state.projectiles = {}
+            BulletManager.clear(state.bullets)
             return
         end
 
@@ -165,7 +166,7 @@ function Beam.update(state, player, dt)
         local scaledDamage = DAMAGE_PER_TICK + DAMAGE_PER_TICK * state.level / 4
         local segments = 80
         local overlap = 0
-        state.projectiles = {}
+        local beamProjectiles = {}
         for i = 0, segments - 1 do
             local t = i / segments
             local sx = player.x + sinA * (t * beamLength)
@@ -176,7 +177,7 @@ function Beam.update(state, player, dt)
             local by = math.min(sy, ey) - BEAM_MIN_WIDTH / 2
             local bw = math.abs(ex - sx) + BEAM_MIN_WIDTH
             local bh = math.abs(ey - sy) + BEAM_MIN_WIDTH
-            state.projectiles[i + 1] = {
+            beamProjectiles[i + 1] = {
                 x = bx - overlap,
                 y = by - overlap,
                 w = bw + overlap * 2,
@@ -185,6 +186,7 @@ function Beam.update(state, player, dt)
                 damage = scaledDamage * dt * 60
             }
         end
+        BulletManager.set(state.bullets, beamProjectiles)
     else
         if state.firing and beamSFX then
             beamSFX:stop()
@@ -201,13 +203,27 @@ function Beam.update(state, player, dt)
         state.focused = false
         state.focusTimer = 0
         state.holdTimer = 0
-        state.projectiles = {}
+        BulletManager.clear(state.bullets)
     end
 end
 
 ---@param state BeamState
 function Beam.draw(state)
     if not state.firing then return end
+
+    -- Focus rectangle: full player-size width → 0 over FOCUS_TIME
+    if not state.focused then
+        local t = state.focusTimer / FOCUS_TIME  -- 0 → 1
+        local halfW = state.playerSize * (1 - t)
+        local beamLength = Config.GAME_WIDTH
+        love.graphics.push()
+        love.graphics.translate(state.playerX, state.playerY)
+        love.graphics.rotate(state.playerAngle)
+        love.graphics.setColor(FOCUS_COLOR)
+        love.graphics.rectangle("fill", -halfW, -beamLength, halfW * 2, beamLength)
+        love.graphics.pop()
+    end
+
     state.trail:draw()
     love.graphics.setColor(1, 1, 1)
 end
@@ -220,7 +236,7 @@ end
 
 ---@param state BeamState
 function Beam.getProjectiles(state)
-    return state.projectiles
+    return BulletManager.list(state.bullets)
 end
 
 function Beam.removeProjectile(state, i)

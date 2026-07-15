@@ -1,19 +1,44 @@
 local Rocks = require("objects.rocks")
 local Collision = {}
 
+local PI = math.pi
+
+local function circleOverlap(a, b)
+    local dx = a.x - b.x
+    local dy = a.y - b.y
+    local r = a.r + b.r
+    return dx * dx + dy * dy <= r * r
+end
+
+local function circleFromRect(entity)
+    local w = entity.w or entity.size
+    local h = entity.h or entity.size
+    return {
+        x = entity.x + w / 2,
+        y = entity.y + h / 2,
+        r = math.sqrt((w * h) / PI)
+    }
+end
+
+local function circleFromCentered(entity, radius)
+    return {
+        x = entity.x,
+        y = entity.y,
+        r = radius
+    }
+end
+
 -- Player projectiles vs enemy projectiles (blow up enemy shots)
 function Collision.checkProjectilesEnemyProjectiles(weapon, weaponState, Enemies, onProjectileDestroyed)
     local playerProjectiles = weapon.getProjectiles(weaponState)
     local enemyProjectiles = Enemies.getProjectiles()
     for i = #playerProjectiles, 1, -1 do
         local pProj = playerProjectiles[i]
-        local pw = pProj.w or pProj.size
-        local ph = pProj.h or pProj.size
-        local pBox = { x = pProj.x, y = pProj.y, w = pw, h = ph }
+        local pCircle = circleFromRect(pProj)
         for j = #enemyProjectiles, 1, -1 do
             local eProj = enemyProjectiles[j]
-            local eBox = { x = eProj.x - eProj.size / 2, y = eProj.y - eProj.size / 2, w = eProj.size, h = eProj.size }
-            if Collision.checkAABB(pBox, eBox) then
+            local eCircle = circleFromCentered(eProj, eProj.size / 2)
+            if circleOverlap(pCircle, eCircle) then
                 Enemies.removeProjectile(j)
                 if onProjectileDestroyed then
                     onProjectileDestroyed(eProj)
@@ -25,86 +50,63 @@ function Collision.checkProjectilesEnemyProjectiles(weapon, weaponState, Enemies
     end
 end
 
-function Collision.checkAABB(a, b)
-    local aw = a.w or a.size
-    local ah = a.h or a.size
-    local bw = b.w or b.size
-    local bh = b.h or b.size
-    return a.x < b.x + bw and
-           b.x < a.x + aw and
-           a.y < b.y + bh and
-           b.y < a.y + ah
+function Collision.checkCircle(a, b)
+    return circleOverlap(a, b)
 end
 
--- Returns 3 bounding boxes that approximate a circle for a rock:
---   1) center square  (~70% of size)
---   2) tall vertical  (~38% wide, ~92% tall)
---   3) wide horizontal (~92% wide, ~38% tall)
+-- Returns a circle that approximates the visible rock body.
 ---@param rock RockInstance
-function Collision.getRockCrossBoxes(rock)
-    local s = rock.size
-    local cx, cy = rock.x - s / 2, rock.y - s / 2  -- top-left from center
-
-    -- center box: 70% of size, offset by 15% on each side
-    local cFrac = 0.70
-    local cOff = (1 - cFrac) / 2 * s
-    local center = { x = cx + cOff, y = cy + cOff, w = s * cFrac, h = s * cFrac }
-
-    -- vertical box: 38% wide, 92% tall
-    local vw, vh = 0.38, 0.92
-    local vert = { x = cx + (1 - vw) / 2 * s, y = cy + (1 - vh) / 2 * s, w = s * vw, h = s * vh }
-
-    -- horizontal box: 92% wide, 38% tall
-    local hw, hh = 0.92, 0.38
-    local horiz = { x = cx + (1 - hw) / 2 * s, y = cy + (1 - hh) / 2 * s, w = s * hw, h = s * hh }
-
-    return center, vert, horiz
+function Collision.getRockCircles(rock)
+    return {
+        {
+            x = rock.x,
+            y = rock.y,
+            r = rock.size * 0.42
+        }
+    }
 end
 
--- Check if an entity collides with a rock's cross-shaped hitbox
-function Collision.checkCross(entity, rock)
-    local c, v, h = Collision.getRockCrossBoxes(rock)
-    return Collision.checkAABB(entity, c)
-        or Collision.checkAABB(entity, v)
-        or Collision.checkAABB(entity, h)
+function Collision.checkEntityRock(entity, rock)
+    local entityCircle = circleFromRect(entity)
+    local rockCircles = Collision.getRockCircles(rock)
+    for _, rockCircle in ipairs(rockCircles) do
+        if circleOverlap(entityCircle, rockCircle) then
+            return true
+        end
+    end
+    return false
 end
 
--- Returns 2 bounding boxes for the player (player.x/y is center):
---   1) tall narrow body: 50% width, 90% height
---   2) wide bottom wing: 90% width, from 70%-90% height
+-- Returns 2 circles for the player ship body.
 ---@param player PlayerInstance
-function Collision.getPlayerBoxes(player)
+function Collision.getPlayerCircles(player)
     local s = player.size * 2.5
     local cx, cy = player.x, player.y
 
-    local bw1, bh1 = s * 0.18, s * 0.88
-    local body = { x = cx - bw1 / 2, y = cy - bh1 / 2, w = bw1, h = bh1 }
+    local body = { x = cx, y = cy - s * 0.05, r = s * 0.16 }
+    local wing = { x = cx, y = cy + s * 0.12, r = s * 0.22 }
 
-    local bw2 = s * 0.8
-    local topFrac = 0.55
-    local botFrac = 0.70
-    local wingY = cy - s / 2 + s * topFrac
-    local wingH = s * (botFrac - topFrac)
-    local wing = { x = cx - bw2 / 2, y = wingY, w = bw2, h = wingH }
-
-    return body, wing
+    return { body, wing }
 end
 
 ---@param player PlayerInstance
 ---@param rocks RockInstance[]
 ---@param onCollision fun(rock: RockInstance, index: number)
 function Collision.checkPlayerRocks(player, rocks, onCollision)
-    local body, wing = Collision.getPlayerBoxes(player)
+    local playerCircles = Collision.getPlayerCircles(player)
     for i = #rocks, 1, -1 do
         local rock = rocks[i]
         if not rock.destroying then
-            local c, v, h = Collision.getRockCrossBoxes(rock)
+            local rockCircles = Collision.getRockCircles(rock)
             local hit = false
-            for _, pbox in ipairs({body, wing}) do
-                if Collision.checkAABB(pbox, c)
-                or Collision.checkAABB(pbox, v)
-                or Collision.checkAABB(pbox, h) then
-                    hit = true
+            for _, playerCircle in ipairs(playerCircles) do
+                for _, rockCircle in ipairs(rockCircles) do
+                    if circleOverlap(playerCircle, rockCircle) then
+                        hit = true
+                        break
+                    end
+                end
+                if hit then
                     break
                 end
             end
@@ -122,7 +124,7 @@ function Collision.checkProjectilesRocks(weapon, weaponState, rocks, onRockDestr
         local proj = projectiles[i]
         for j = #rocks, 1, -1 do
             local rock = rocks[j]
-            if not rock.destroying and Collision.checkCross(proj, rock) then
+            if not rock.destroying and Collision.checkEntityRock(proj, rock) then
                 local damage = proj.damage or 1
                 rock.health = (rock.health or rock.size) - damage
                 if rock.health <= 0 then
@@ -148,20 +150,12 @@ function Collision.checkProjectilesEnemies(weapon, weaponState, Enemies, onEnemy
     local enemyList = Enemies.getEnemies()
     for i = #projectiles, 1, -1 do
         local proj = projectiles[i]
-        local pw = proj.w or proj.size
-        local ph = proj.h or proj.size
-        local projBox = { x = proj.x, y = proj.y, w = pw, h = ph }
+        local projCircle = circleFromRect(proj)
         for j = #enemyList, 1, -1 do
             local e = enemyList[j]
             if not e.destroying then
-                -- Enemy hitbox: centered circle approximated as square
-                local eBox = {
-                    x = e.x - e.size,
-                    y = e.y - e.size * 0.7,
-                    w = e.size * 2,
-                    h = e.size * 1.4
-                }
-                if Collision.checkAABB(projBox, eBox) then
+                local enemyCircle = circleFromCentered(e, e.size * 0.8)
+                if circleOverlap(projCircle, enemyCircle) then
                     local damage = proj.damage or 1
                     e.health = e.health - damage
                     if e.health <= 0 then
@@ -183,12 +177,19 @@ end
 ---@param player PlayerInstance
 ---@param onHit fun(proj: EnemyProjectile)
 function Collision.checkEnemyProjectilesPlayer(Enemies, player, onHit)
-    local body, wing = Collision.getPlayerBoxes(player)
+    local playerCircles = Collision.getPlayerCircles(player)
     local projList = Enemies.getProjectiles()
     for i = #projList, 1, -1 do
         local p = projList[i]
-        local pBox = { x = p.x - p.size / 2, y = p.y - p.size / 2, w = p.size, h = p.size }
-        if Collision.checkAABB(pBox, body) or Collision.checkAABB(pBox, wing) then
+        local pCircle = circleFromCentered(p, p.size / 2)
+        local hit = false
+        for _, playerCircle in ipairs(playerCircles) do
+            if circleOverlap(pCircle, playerCircle) then
+                hit = true
+                break
+            end
+        end
+        if hit then
             Enemies.removeProjectile(i)
             if onHit then
                 onHit(p)
@@ -202,20 +203,15 @@ end
 ---@param Enemies table
 ---@param onCollision fun(enemy: table)
 function Collision.checkPlayerEnemies(player, Enemies, onCollision)
-    local body, wing = Collision.getPlayerBoxes(player)
+    local playerCircles = Collision.getPlayerCircles(player)
     local enemyList = Enemies.getEnemies()
     for i = #enemyList, 1, -1 do
         local e = enemyList[i]
         if not e.destroying then
-            local eBox = {
-                x = e.x - e.size,
-                y = e.y - e.size * 0.7,
-                w = e.size * 2,
-                h = e.size * 1.4
-            }
+            local enemyCircle = circleFromCentered(e, e.size * 0.8)
             local hit = false
-            for _, pbox in ipairs({body, wing}) do
-                if Collision.checkAABB(pbox, eBox) then
+            for _, playerCircle in ipairs(playerCircles) do
+                if circleOverlap(playerCircle, enemyCircle) then
                     hit = true
                     break
                 end
@@ -228,6 +224,25 @@ function Collision.checkPlayerEnemies(player, Enemies, onCollision)
             end
         end
     end
+end
+
+-- Backward-compatible aliases for debug helpers.
+function Collision.getRockCrossBoxes(rock)
+    local circles = Collision.getRockCircles(rock)
+    return circles[1], circles[1], circles[1]
+end
+
+function Collision.getPlayerBoxes(player)
+    local circles = Collision.getPlayerCircles(player)
+    return circles[1], circles[2]
+end
+
+function Collision.checkCross(entity, rock)
+    return Collision.checkEntityRock(entity, rock)
+end
+
+function Collision.checkAABB(a, b)
+    return circleOverlap(a, b)
 end
 
 return Collision

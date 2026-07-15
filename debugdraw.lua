@@ -2,6 +2,7 @@ local Collision = require("collision")
 local Config = require("config")
 
 local Debug = {}
+local PI = math.pi
 
 local debugMode = 0;
 local showFps = false
@@ -26,64 +27,69 @@ function Debug.toggle()
     end
 end
 
-local function drawBox(x, y, w, h)
+local function drawCircle(x, y, r)
     -- Fill
     love.graphics.setColor(1, 0, 0, 0.25)
-    love.graphics.rectangle("fill", x, y, w, h)
+    love.graphics.circle("fill", x, y, r)
     -- Border
     love.graphics.setColor(1, 0, 0, 0.5)
     love.graphics.setLineWidth(1)
-    love.graphics.rectangle("line", x, y, w, h)
+    love.graphics.circle("line", x, y, r)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
--- Draw the player's collision boxes
+-- Draw the player's collision circles
 ---@param player PlayerInstance
 function Debug.drawPlayer(player)
     if not showBoxes then return end
-    local body, wing = Collision.getPlayerBoxes(player)
-    drawBox(body.x, body.y, body.w, body.h)
-    drawBox(wing.x, wing.y, wing.w, wing.h)
+    local circles = Collision.getPlayerCircles(player)
+    for _, c in ipairs(circles) do
+        drawCircle(c.x, c.y, c.r)
+    end
 end
 
--- Draw all rock cross-shaped hitboxes (skip destroying rocks)
+-- Draw all rock hit circles (skip destroying rocks)
 ---@param rocks RockInstance[]
 function Debug.drawRocks(rocks)
     if not showBoxes then return end
     for _, rock in ipairs(rocks) do
         if not rock.destroying then
-            local c, v, h = Collision.getRockCrossBoxes(rock)
-            drawBox(c.x, c.y, c.w, c.h)
-            drawBox(v.x, v.y, v.w, v.h)
-            drawBox(h.x, h.y, h.w, h.h)
+            local circles = Collision.getRockCircles(rock)
+            for _, c in ipairs(circles) do
+                drawCircle(c.x, c.y, c.r)
+            end
         end
     end
 end
 
--- Draw bounding boxes for all projectiles
+-- Draw collision circles for all player projectiles
 function Debug.drawProjectiles(weapon, weaponState)
     if not showBoxes then return end
     if not weapon or not weaponState then return end
     local projectiles = weapon.getProjectiles(weaponState)
     for _, proj in ipairs(projectiles) do
-        local w = proj.w or proj.size
-        local h = proj.h or proj.size
-        drawBox(proj.x, proj.y, w, h)
+        if proj.w or proj.h then
+            local w = proj.w or proj.size
+            local h = proj.h or proj.size
+            drawCircle(proj.x + w / 2, proj.y + h / 2, math.sqrt((w * h) / PI))
+        else
+            drawCircle(proj.x, proj.y, proj.size / 2)
+        end
     end
 end
 
--- Draw enemy hitboxes and their projectile boxes
+-- Draw enemy hit circles and their projectile circles
 function Debug.drawEnemies(Enemies)
     if not showBoxes then return end
     local enemyList = Enemies.getEnemies()
     for _, e in ipairs(enemyList) do
         if not e.destroying then
-            drawBox(e.x - e.size, e.y - e.size * 0.7, e.size * 2, e.size * 1.4)
+            drawCircle(e.x, e.y, e.size * 0.8)
         end
     end
     local projList = Enemies.getProjectiles()
     for _, p in ipairs(projList) do
-        drawBox(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+        drawCircle(p.x, p.y, p.size / 2)
     end
 end
 

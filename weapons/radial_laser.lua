@@ -3,9 +3,10 @@ local RadialLaser = {}
 local Config = require("config")
 local Input = require("input")
 local Trail = require("trail")
+local BulletManager = require("bullet_manager")
 
 ---@class RadialLaserState
----@field projectiles table[]
+---@field bullets BulletStore
 ---@field cooldown number
 ---@field autofire boolean
 ---@field level number
@@ -48,7 +49,7 @@ local function generateLevel(level)
                 local p = makeProjectile(player, cfg, angle)
                 p.x = p.x + xShift
                 p.y = p.y + player.size
-                table.insert(state.projectiles, p)
+                BulletManager.add(state.bullets, p)
             end
         end
     }
@@ -64,7 +65,7 @@ RadialLaser.maxLevel = #LEVELS
 ---@return RadialLaserState
 function RadialLaser.create(player)
     return {
-        projectiles = {},
+        bullets = BulletManager.create(),
         cooldown = 0,
         autofire = true,
         level = 1
@@ -85,18 +86,18 @@ function RadialLaser.update(state, player, dt)
         end
     end
 
-    -- Move projectiles
-    for i = #state.projectiles, 1, -1 do
-        local p = state.projectiles[i]
-        Trail.recordInline(p)
-        p.x = p.x + p.vx * dt
-        p.y = p.y + p.vy * dt
-
-        -- Remove off-screen projectiles
-        if p.y + p.h < 0 or p.x + p.w < 0 or p.x > Config.GAME_WIDTH then
-            table.remove(state.projectiles, i)
+    BulletManager.updateLinear(state.bullets, dt, {
+        beforeStep = function(p)
+            Trail.recordInline(p)
+        end,
+        step = function(p, delta)
+            p.x = p.x + p.vx * delta
+            p.y = p.y + p.vy * delta
+        end,
+        isOut = function(p)
+            return p.y + p.h < 0 or p.x + p.w < 0 or p.x > Config.GAME_WIDTH
         end
-    end
+    })
 end
 
 ---@param state RadialLaserState
@@ -110,7 +111,7 @@ end
 ---@param state RadialLaserState
 function RadialLaser.draw(state)
     local cfg = LEVELS[state.level]
-    for _, p in ipairs(state.projectiles) do
+    for _, p in ipairs(BulletManager.list(state.bullets)) do
         -- Trail ghosts
         Trail.drawInline(p, function(tx, ty, angle, alpha)
             love.graphics.setColor(cfg.color[1], cfg.color[2], cfg.color[3], alpha)
@@ -135,13 +136,13 @@ end
 
 ---@param state RadialLaserState
 function RadialLaser.getProjectiles(state)
-    return state.projectiles
+    return BulletManager.list(state.bullets)
 end
 
 ---@param state RadialLaserState
 ---@param i number
 function RadialLaser.removeProjectile(state, i)
-    table.remove(state.projectiles, i)
+    BulletManager.remove(state.bullets, i)
 end
 
 return RadialLaser

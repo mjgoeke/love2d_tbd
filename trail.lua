@@ -4,7 +4,7 @@
 --- copies between them. All ghosts use TRAIL_ALPHA except the middle one
 --- which draws at full opacity (1.0).
 
-local TRAIL_ALPHA = 0.1
+local TRAIL_ALPHA = 0.05
 local TWEEN_STEPS = 20
 
 ---@class Trail
@@ -26,11 +26,8 @@ local function lerpAngle(a, b, t)
     return a + diff * t
 end
 
---- Return the alpha for a given step index.
 local function stepAlpha(i)
-    local mid = math.floor(TWEEN_STEPS / 2)
-    if i == mid then return 1.0 end
-    return TRAIL_ALPHA
+    return (TWEEN_STEPS - math.abs(i - TWEEN_STEPS / 2) * 2) / TWEEN_STEPS * TRAIL_ALPHA
 end
 
 ---@param drawFn fun(x: number, y: number, angle: number, alpha: number)
@@ -86,7 +83,7 @@ function Trail:draw()
         if i == mid then
             midX, midY, midA = x, y, a
         else
-            fn(x, y, a, TRAIL_ALPHA)
+            fn(x, y, a, stepAlpha(i))
         end
     end
     if midX then
@@ -142,7 +139,7 @@ function Trail.drawInline(obj, fn)
         if i == mid then
             midX, midY, midA = x, y, a
         else
-            fn(x, y, a, TRAIL_ALPHA)
+            fn(x, y, a, stepAlpha(i))
         end
     end
     if midX then

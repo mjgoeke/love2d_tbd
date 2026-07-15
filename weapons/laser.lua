@@ -3,9 +3,10 @@ local Laser = {}
 local Config = require("config")
 local Input = require("input")
 local Trail = require("trail")
+local BulletManager = require("bullet_manager")
 
 ---@class LaserState
----@field projectiles table[]
+---@field bullets BulletStore
 ---@field cooldown number
 ---@field autofire boolean
 ---@field level number
@@ -44,12 +45,12 @@ local function generateLevel(level)
         fire = function(state, player, cfg)
             local halfWidth = player.size / (level <=  3 and 2 or 1)
             if numShots == 1 then
-                table.insert(state.projectiles, makeProjectile(player, cfg, 0))
+                BulletManager.add(state.bullets, makeProjectile(player, cfg, 0))
             else
                 for i = 1, numShots do
                     local t = (i - 1) / (numShots - 1)  -- 0 to 1
                     local xOff = -halfWidth + t * (halfWidth * 2)
-                    table.insert(state.projectiles, makeProjectile(player, cfg, xOff))
+                    BulletManager.add(state.bullets, makeProjectile(player, cfg, xOff))
                 end
             end
         end
@@ -66,7 +67,7 @@ Laser.maxLevel = #LEVELS
 ---@return LaserState
 function Laser.create(player)
     return {
-        projectiles = {},
+        bullets = BulletManager.create(),
         cooldown = 0,
         autofire = true,
         level = 2
@@ -87,18 +88,18 @@ function Laser.update(state, player, dt)
         end
     end
     
-    -- Move projectiles
-    for i = #state.projectiles, 1, -1 do
-        local p = state.projectiles[i]
-        Trail.recordInline(p)
-        p.x = p.x + p.vx * dt
-        p.y = p.y + p.vy * dt
-        
-        -- Remove off-screen projectiles
-        if p.y + p.h < 0 or p.x + p.w < 0 or p.x > Config.GAME_WIDTH then
-            table.remove(state.projectiles, i)
+    BulletManager.updateLinear(state.bullets, dt, {
+        beforeStep = function(p)
+            Trail.recordInline(p)
+        end,
+        step = function(p, delta)
+            p.x = p.x + p.vx * delta
+            p.y = p.y + p.vy * delta
+        end,
+        isOut = function(p)
+            return p.y + p.h < 0 or p.x + p.w < 0 or p.x > Config.GAME_WIDTH
         end
-    end
+    })
 end
 
 ---@param state LaserState
@@ -112,7 +113,7 @@ end
 ---@param state LaserState
 function Laser.draw(state)
     local cfg = LEVELS[state.level]
-    for _, p in ipairs(state.projectiles) do
+    for _, p in ipairs(BulletManager.list(state.bullets)) do
         -- Trail ghosts
         Trail.drawInline(p, function(tx, ty, angle, alpha)
             love.graphics.setColor(cfg.color[1], cfg.color[2], cfg.color[3], alpha)
@@ -137,13 +138,13 @@ end
 
 ---@param state LaserState
 function Laser.getProjectiles(state)
-    return state.projectiles
+    return BulletManager.list(state.bullets)
 end
 
 ---@param state LaserState
 ---@param i number
 function Laser.removeProjectile(state, i)
-    table.remove(state.projectiles, i)
+    BulletManager.remove(state.bullets, i)
 end
 
 return Laser
