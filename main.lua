@@ -14,6 +14,7 @@ local rocks
 local score
 local gameOver
 local paused
+local playerCollideSFX
 
 -- Virtual resolution (game designs to this)
 local GAME_WIDTH = 800
@@ -42,7 +43,9 @@ function love.load()
     updateScale()
     math.randomseed(os.time())
     Rocks.load()
-    Player.load(RadialLaser)
+    Beam.load()
+    playerCollideSFX = love.audio.newSource("assets/sfx/player_collide.wav", "static")
+    Player.load(Beam)
     startGame()
 end
 
@@ -71,6 +74,9 @@ function love.update(dt)
     Collision.checkPlayerRocks(player, rocks, function(rock, index)
         player.health = player.health - rock.speed * 0.1
         Effects.shakeScreen(1, rock.speed * 0.05)
+        if playerCollideSFX then
+            playerCollideSFX:clone():play()
+        end
         
         if player.health <= 0 then
             gameOver = true

@@ -12,6 +12,16 @@ local GLOW_COLOR = {0.7, 0.85, 1, 0.3}
 local BEAM_MIN_WIDTH = 2
 local DAMAGE = 100
 
+local beamSFX = nil
+local beamStopSFX = nil
+
+function Beam.load()
+    beamSFX = love.audio.newSource("assets/sfx/beam.wav", "static")
+    beamSFX:setVolume(0.5)
+    beamStopSFX = love.audio.newSource("assets/sfx/beam_end.wav", "static")
+    beamStopSFX:setVolume(0.25)
+end
+
 function Beam.create(player)
     return {
         projectiles = {},  -- used by collision system when beam is active
@@ -40,6 +50,10 @@ function Beam.update(state, player, dt)
             state.focusTimer = 0
             state.focused = false
             state.projectiles = {}
+            if beamSFX then
+                beamSFX:stop()
+                beamSFX:play()
+            end
         end
 
         if not state.focused then
@@ -47,6 +61,13 @@ function Beam.update(state, player, dt)
             if state.focusTimer >= FOCUS_TIME then
                 state.focused = true
                 state.focusTimer = FOCUS_TIME
+            end
+        end
+
+        -- Loop the beam SFX: jump back to 2s when it reaches 6s
+        if beamSFX and beamSFX:isPlaying() then
+            if beamSFX:tell() >= 6 then
+                beamSFX:seek(2)
             end
         end
 
@@ -63,6 +84,13 @@ function Beam.update(state, player, dt)
             damage = scaledDamage * dt
         }}
     else
+        if state.firing and beamSFX then
+            beamSFX:stop()
+            if beamStopSFX then
+                beamStopSFX:stop()
+                beamStopSFX:play()
+            end
+        end
         state.firing = false
         state.focused = false
         state.focusTimer = 0

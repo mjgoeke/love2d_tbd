@@ -3,6 +3,7 @@ local Rocks = {}
 local spawnTimer = 0
 local rockImages = {}
 local explosionFrames = {}
+local explosionSFX = {}
 
 -- Explosion animation settings
 local EXPLOSION_FRAME_COUNT = 30
@@ -15,6 +16,9 @@ function Rocks.load()
     end
     for i = 1, EXPLOSION_FRAME_COUNT do
         explosionFrames[i] = love.graphics.newImage(string.format("assets/explosions/3/%04d.png", i))
+    end
+    for i = 1, 5 do
+        table.insert(explosionSFX, love.audio.newSource("assets/sfx/rock_explode" .. i .. ".wav", "static"))
     end
 end
 
@@ -30,6 +34,9 @@ function Rocks.destroy(rock, weapon)
     rock.destroyWeapon = weapon
     rock.explosionTimer = 0
     rock.explosionFrame = 1
+    if #explosionSFX > 0 then
+        explosionSFX[math.random(#explosionSFX)]:clone():play()
+    end
 end
 
 function Rocks.update(rocks, dt)
