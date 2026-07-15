@@ -1,9 +1,10 @@
 local Player = require("player")
-local Rocks = require("rocks")
+local Rocks = require("objects.rocks")
 local Effects = require("effects")
 local Collision = require("collision")
 local UI = require("ui")
-local Laser = require("weapons.laser")
+local Beam = require("weapons.beam")
+local Powerups = require("powerups")
 
 local player
 local rocks
@@ -35,7 +36,8 @@ function love.load()
     canvas = love.graphics.newCanvas(GAME_WIDTH, GAME_HEIGHT)
     updateScale()
     math.randomseed(os.time())
-    Player.load(Laser)
+    Rocks.load()
+    Player.load(Beam)
     startGame()
 end
 
@@ -47,6 +49,7 @@ function startGame()
     player = Player.create()
     rocks = Rocks.reset()
     Effects.reset()
+    Powerups.reset()
     score = 0
     gameOver = false
 end
@@ -68,10 +71,15 @@ function love.update(dt)
         end
     end)
     
-    -- Projectile vs rock collisions
+    -- Projectile vs rock collisions (spawn powerups from destroyed rocks)
     if player.weaponState then
-        Collision.checkProjectilesRocks(player.weapon, player.weaponState, rocks)
+        Collision.checkProjectilesRocks(player.weapon, player.weaponState, rocks, function(rock)
+            Powerups.trySpawn(rock.x + rock.size / 2, rock.y + rock.size / 2)
+        end)
     end
+    
+    Powerups.update(dt)
+    Powerups.checkCollection(player)
 end
 
 function love.draw()
@@ -87,6 +95,7 @@ function love.draw()
     
     Player.draw(player)
     Rocks.draw(rocks)
+    Powerups.draw()
     
     love.graphics.pop()
     
@@ -104,6 +113,9 @@ function love.draw()
 end
 
 function love.keypressed(key)
+    if key == "escape" then
+        love.event.quit()
+    end
     if gameOver and key == "r" then
         startGame()
     end

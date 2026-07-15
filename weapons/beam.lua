@@ -1,0 +1,120 @@
+local Beam = {}
+
+-- Animation duration for the beam to narrow from full width to 2px
+local FOCUS_TIME = 0.3
+-- Beam color when focusing (bright white with some transparency)
+local FOCUS_COLOR = {1, 1, 1, 0.6}
+-- Beam color when active/damaging
+local ACTIVE_COLOR = {0.8, 0.8, 1, 1}
+-- Core glow color
+local GLOW_COLOR = {0.7, 0.85, 1, 0.3}
+
+local BEAM_MIN_WIDTH = 2
+local DAMAGE = 100
+
+function Beam.create(player)
+    return {
+        projectiles = {},  -- used by collision system when beam is active
+        firing = false,
+        focusTimer = 0,    -- counts up to FOCUS_TIME
+        focused = false,   -- true once narrowing animation is complete
+        level = 1
+    }
+end
+
+Beam.maxLevel = 99
+
+function Beam.fire(state, player)
+    -- Beam fires continuously via update, no discrete fire action needed
+end
+
+function Beam.update(state, player, dt)
+    -- Store player position for draw
+    state.playerX = player.x
+    state.playerY = player.y
+    state.playerSize = player.size
+
+    if love.keyboard.isDown("space") then
+        if not state.firing then
+            state.firing = true
+            state.focusTimer = 0
+            state.focused = false
+            state.projectiles = {}
+        end
+
+        if not state.focused then
+            state.focusTimer = state.focusTimer + dt
+            if state.focusTimer >= FOCUS_TIME then
+                state.focused = true
+                state.focusTimer = FOCUS_TIME
+            end
+        end
+
+        -- Always provide a 2px-wide hitbox while firing
+        local beamTop = 0
+        local beamBottom = player.y - player.size / 2
+        local scaledDamage = DAMAGE + DAMAGE * state.level / 4
+        state.projectiles = {{
+            x = player.x - BEAM_MIN_WIDTH / 2,
+            y = beamTop,
+            w = BEAM_MIN_WIDTH,
+            h = beamBottom - beamTop,
+            size = BEAM_MIN_WIDTH,
+            damage = scaledDamage * dt
+        }}
+    else
+        state.firing = false
+        state.focused = false
+        state.focusTimer = 0
+        state.projectiles = {}
+    end
+end
+
+function Beam.draw(state)
+    if not state.firing then return end
+
+    local px = state.playerX
+    local py = state.playerY + state.playerSize * 0.75
+    local pSize = state.playerSize
+
+    local t = state.focusTimer / FOCUS_TIME  -- 0 to 1
+    local startWidth = pSize * 4
+    local endWidth = BEAM_MIN_WIDTH
+    local currentWidth = startWidth + (endWidth - startWidth) * t
+
+    local beamX = px
+    local beamTop = 0
+    local beamBottom = py - pSize / 2
+
+    if state.focused then
+        -- Draw outer glow
+        love.graphics.setColor(GLOW_COLOR)
+        love.graphics.rectangle("fill", beamX - 6, beamTop, 12, beamBottom - beamTop)
+
+        -- Draw active beam
+        love.graphics.setColor(ACTIVE_COLOR)
+        love.graphics.rectangle("fill", beamX - endWidth / 2, beamTop, endWidth, beamBottom - beamTop)
+    else
+        -- Draw focusing beam as a uniform-width rectangle that narrows over time
+        love.graphics.setColor(FOCUS_COLOR[1], FOCUS_COLOR[2], FOCUS_COLOR[3], FOCUS_COLOR[4] * t)
+        love.graphics.rectangle("fill", beamX - currentWidth / 2, beamTop, currentWidth, beamBottom - beamTop)
+    end
+
+    love.graphics.setColor(1, 1, 1)
+end
+
+function Beam.upgrade(state)
+    state.level = state.level + 1
+    return true
+end
+
+function Beam.getProjectiles(state)
+    return state.projectiles
+end
+
+function Beam.removeProjectile(state, i)
+    -- Beam doesn't get consumed on hit; it persists while firing
+    -- Don't remove - just no-op so the beam stays
+end
+
+return Beam

@@ -22,11 +22,11 @@ function Player.create()
         x = 400,
         y = 500,
         size = 30,
-        speed = 300,
+        speed = 600,
         health = 100,
         dx = 0,
-        maxDx = 400,
-        acceleration = 1200,
+        maxDx = 600,
+        acceleration = 5000,
         weapon = defaultWeapon,
         weaponState = nil
     }
@@ -59,9 +59,15 @@ function Player.update(player, dt)
         end
     end
     
-    -- Apply velocity
     player.x = player.x + player.dx * dt
-    
+
+    -- Clamp player within window bounds
+    local img = Player.currentImage
+    local halfW = img:getWidth() / 2
+    local halfH = img:getHeight() / 2
+    player.x = math.max(halfW, math.min(800 - halfW, player.x))
+    player.y = math.max(halfH, math.min(600 - halfH, player.y))
+
     -- Update player image based on velocity
     local dxPercent = math.abs(player.dx) / player.maxDx
     if player.dx < -0.1 * player.maxDx then
@@ -87,13 +93,14 @@ function Player.update(player, dt)
 end
 
 function Player.draw(player)
+    -- Draw weapon first so player ship renders on top
+    if player.weapon and player.weaponState then
+        player.weapon.draw(player.weaponState)
+    end
     local img = Player.currentImage
     local ox = img:getWidth() / 2
     local oy = img:getHeight() / 2
     love.graphics.draw(img, player.x, player.y, 0, 1, 1, ox, oy)
-    if player.weapon and player.weaponState then
-        player.weapon.draw(player.weaponState)
-    end
 end
 
 return Player

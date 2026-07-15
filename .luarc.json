@@ -1,0 +1,17 @@
+{
+    "runtime": {
+        "version": "LuaJIT",
+        "special": {
+            "love.filesystem.load": "loadfile"
+        }
+    },
+    "workspace": {
+        "checkThirdParty": "ApplyInMemory",
+        "library": [
+            "${3rd}/love2d/library"
+        ]
+    },
+    "diagnostics": {
+        "globals": ["love"]
+    }
+}

@@ -1,0 +1,85 @@
+local Powerups = {}
+
+local FALL_SPEED = 120
+local POWERUP_SIZE = 16
+local DROP_CHANCE = 0.15  -- 15% chance per destroyed rock
+
+-- Powerup types
+local TYPES = {
+    laser_upgrade = {
+        color = {0.2, 1, 0.4},
+        label = "L",
+        apply = function(player)
+            if player.weapon and player.weapon.upgrade then
+                player.weapon.upgrade(player.weaponState)
+            end
+        end
+    }
+}
+
+local items = {}
+
+function Powerups.reset()
+    items = {}
+end
+
+function Powerups.trySpawn(x, y)
+    if math.random() < DROP_CHANCE then
+        table.insert(items, {
+            x = x,
+            y = y,
+            size = POWERUP_SIZE,
+            type = "laser_upgrade",
+            time = 0
+        })
+    end
+end
+
+function Powerups.update(dt)
+    for i = #items, 1, -1 do
+        local p = items[i]
+        p.y = p.y + FALL_SPEED * dt
+        p.time = p.time + dt
+        
+        -- Remove if off screen
+        if p.y > 650 then
+            table.remove(items, i)
+        end
+    end
+end
+
+function Powerups.draw()
+    for _, p in ipairs(items) do
+        local t = TYPES[p.type]
+        -- Pulsing glow effect
+        local pulse = 0.7 + 0.3 * math.sin(p.time * 6)
+        love.graphics.setColor(t.color[1] * pulse, t.color[2] * pulse, t.color[3] * pulse)
+        love.graphics.rectangle("fill", p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+        
+        -- Border
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.rectangle("line", p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+        
+        -- Label
+        love.graphics.setColor(0, 0, 0)
+        love.graphics.print(t.label, p.x - 3, p.y - 6)
+        love.graphics.setColor(1, 1, 1)
+    end
+end
+
+function Powerups.checkCollection(player)
+    for i = #items, 1, -1 do
+        local p = items[i]
+        local dx = player.x - p.x
+        local dy = player.y - p.y
+        local dist = math.sqrt(dx * dx + dy * dy)
+        
+        if dist < player.size / 2 + p.size / 2 then
+            local t = TYPES[p.type]
+            t.apply(player)
+            table.remove(items, i)
+        end
+    end
+end
+
+return Powerups

@@ -1,20 +1,62 @@
 local Laser = {}
 
-local COOLDOWN = 0.15       -- seconds between shots
-local PROJECTILE_SPEED = 600
-local PROJECTILE_WIDTH = 4
-local PROJECTILE_HEIGHT = 12
-local DAMAGE = 25
+local function makeProjectile(player, cfg, xOffset)
+    return {
+        x = player.x - cfg.width / 2 + (xOffset or 0),
+        y = player.y + player.size / 2 - cfg.height,
+        w = cfg.width,
+        h = cfg.height,
+        size = math.max(cfg.width, cfg.height),
+        damage = cfg.damage,
+        vx = 0,
+        vy = -cfg.speed
+    }
+end
+
+local LEVELS = {}
+
+local function generateLevel(level)
+    local numShots = level
+    return {
+        cooldown = math.max(0.05, 0.15 + (level - 1) * 0.005),
+        speed = 600,
+        width = 4,
+        height = 12, -- + math.min(level, 10),
+        damage = 25 + (level - 1) * 3,
+        color = {1, 0.2, 0.2},
+        fire = function(state, player, cfg)
+            local halfWidth = player.size / (level <=  3 and 2 or 1)
+            if numShots == 1 then
+                table.insert(state.projectiles, makeProjectile(player, cfg, 0))
+            else
+                for i = 1, numShots do
+                    local t = (i - 1) / (numShots - 1)  -- 0 to 1
+                    local xOff = -halfWidth + t * (halfWidth * 2)
+                    table.insert(state.projectiles, makeProjectile(player, cfg, xOff))
+                end
+            end
+        end
+    }
+end
+
+for lvl = 1, 20 do
+    LEVELS[lvl] = generateLevel(lvl)
+end
+
+Laser.maxLevel = #LEVELS
 
 function Laser.create(player)
     return {
         projectiles = {},
         cooldown = 0,
-        autofire = true
+        autofire = true,
+        level = 2
     }
 end
 
 function Laser.update(state, player, dt)
+    local cfg = LEVELS[state.level]
+    
     -- Auto-fire while space is held
     state.cooldown = math.max(0, state.cooldown - dt)
     if state.autofire and love.keyboard.isDown("space") then
@@ -23,36 +65,40 @@ function Laser.update(state, player, dt)
         end
     end
     
-    -- Move projectiles upward
+    -- Move projectiles
     for i = #state.projectiles, 1, -1 do
         local p = state.projectiles[i]
-        p.y = p.y - PROJECTILE_SPEED * dt
+        p.x = p.x + p.vx * dt
+        p.y = p.y + p.vy * dt
         
         -- Remove off-screen projectiles
-        if p.y + p.h < 0 then
+        if p.y + p.h < 0 or p.x + p.w < 0 or p.x > 800 then
             table.remove(state.projectiles, i)
         end
     end
 end
 
 function Laser.fire(state, player)
-    table.insert(state.projectiles, {
-        x = player.x - PROJECTILE_WIDTH / 2,
-        y = player.y - player.size / 2 - PROJECTILE_HEIGHT,
-        w = PROJECTILE_WIDTH,
-        h = PROJECTILE_HEIGHT,
-        size = math.max(PROJECTILE_WIDTH, PROJECTILE_HEIGHT), -- for AABB compat
-        damage = DAMAGE
-    })
-    state.cooldown = COOLDOWN
+    local cfg = LEVELS[state.level]
+    cfg.fire(state, player, cfg)
+    state.cooldown = cfg.cooldown
 end
 
 function Laser.draw(state)
-    love.graphics.setColor(1, 0.2, 0.2)
+    local cfg = LEVELS[state.level]
+    love.graphics.setColor(cfg.color)
     for _, p in ipairs(state.projectiles) do
         love.graphics.rectangle("fill", p.x, p.y, p.w, p.h)
     end
     love.graphics.setColor(1, 1, 1)
+end
+
+function Laser.upgrade(state)
+    if state.level < Laser.maxLevel then
+        state.level = state.level + 1
+        return true
+    end
+    return false
 end
 
 function Laser.getProjectiles(state)
