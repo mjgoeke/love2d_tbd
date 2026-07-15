@@ -2,7 +2,7 @@
 --- If no _emit file exists, constructs one by keeping the original alpha
 --- but setting RGB to (0, 0, 0).
 ---
----@param path string       e.g. "objects/rock1.png"
+---@param path string       e.g. "assets/rocks/rock1.png"
 ---@param scale? number     downsample factor (default 1, e.g. 0.25 for quarter-size)
 ---@return love.Image main, love.Image emit
 local function loadImagePair(path, scale)

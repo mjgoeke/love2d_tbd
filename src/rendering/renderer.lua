@@ -1,5 +1,5 @@
-local Config = require("config")
-local Layer = require("renderer.layer")
+local Config = require("src.core.config.config")
+local Layer = require("src.rendering.layer")
 
 ---@class Layers
 ---@field scene Layer

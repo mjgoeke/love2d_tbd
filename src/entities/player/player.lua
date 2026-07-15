@@ -1,13 +1,13 @@
 local Player = {}
-local Beam = require("weapons.beam")
+local Beam = require("src.combat.weapons.beam")
 
-local Config = require("config")
-local ExhaustParticleSystem = require("exhaust_particle_system")
-local loadImagePair = require("image_loader")
+local Config = require("src.core.config.config")
+local ExhaustParticleSystem = require("src.entities.player.exhaust_particle_system")
+local loadImagePair = require("src.shared.image_loader")
 
 local controlModes = {
-    dualStick = require("controls_dualstick"),
-    singleStick = require("controls_singlestick"),
+    dualStick = require("src.entities.player.controls_dualstick"),
+    singleStick = require("src.entities.player.controls_singlestick"),
 }
 
 Player.images = {}

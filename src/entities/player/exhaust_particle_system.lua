@@ -1,5 +1,5 @@
-local ParticleSystem = require("particle_system")
-local Config = require("config")
+local ParticleSystem = require("src.shared.particle_system")
+local Config = require("src.core.config.config")
 
 ---@class ExhaustParticleSystem
 ---@field ps ParticleSystem

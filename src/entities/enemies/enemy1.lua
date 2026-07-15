@@ -1,8 +1,8 @@
 local Enemies = {}
 
-local Config = require("config")
-local Rocks = require("objects.rocks")
-local BulletManager = require("bullet_manager")
+local Config = require("src.core.config.config")
+local Rocks = require("src.entities.hazards.rocks")
+local BulletManager = require("src.combat.projectiles.bullet_manager")
 
 ---@class Enemy1Instance
 ---@field x number

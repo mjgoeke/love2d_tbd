@@ -1,5 +1,5 @@
-local Collision = require("collision")
-local Config = require("config")
+local Collision = require("src.combat.collision.collision")
+local Config = require("src.core.config.config")
 
 local Debug = {}
 

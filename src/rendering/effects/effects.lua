@@ -1,5 +1,5 @@
 local Camera = require("lib.hump.camera")
-local Config = require("config")
+local Config = require("src.core.config.config")
 
 local Effects = {}
 

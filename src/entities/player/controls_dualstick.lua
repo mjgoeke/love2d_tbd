@@ -1,5 +1,5 @@
-local Input = require("input")
-local Config = require("config")
+local Input = require("src.core.input.input")
+local Config = require("src.core.config.config")
 
 local DualStick = {}
 

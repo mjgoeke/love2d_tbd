@@ -1,8 +1,8 @@
 local Laser = {}
 
-local Config = require("config")
-local Input = require("input")
-local BulletManager = require("bullet_manager")
+local Config = require("src.core.config.config")
+local Input = require("src.core.input.input")
+local BulletManager = require("src.combat.projectiles.bullet_manager")
 
 ---@class LaserState
 ---@field bullets BulletStore

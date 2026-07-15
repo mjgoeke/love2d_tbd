@@ -1,7 +1,7 @@
 local Enemy2 = {}
 
-local Config = require("config")
-local BulletManager = require("bullet_manager")
+local Config = require("src.core.config.config")
+local BulletManager = require("src.combat.projectiles.bullet_manager")
 
 ---@class Enemy2Instance
 ---@field x number

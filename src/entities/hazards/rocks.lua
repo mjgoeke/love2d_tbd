@@ -1,7 +1,7 @@
 local Rocks = {}
 
-local Config = require("config")
-local loadImagePair = require("image_loader")
+local Config = require("src.core.config.config")
+local loadImagePair = require("src.shared.image_loader")
 
 ---@class RockInstance
 ---@field x number       center x
@@ -31,7 +31,7 @@ local EXPLOSION_FRAME_TIME = 1 / EXPLOSION_FPS
 
 function Rocks.load()
     for i = 1, 5 do
-        rockImages[i], rockEmissionImages[i] = loadImagePair("objects/rock" .. i .. ".png", 0.25)
+        rockImages[i], rockEmissionImages[i] = loadImagePair("assets/rocks/rock" .. i .. ".png", 0.25)
     end
     for i = 1, EXPLOSION_FRAME_COUNT do
         explosionFrames[i] = love.graphics.newImage(string.format("assets/explosions/3/%04d.png", i))

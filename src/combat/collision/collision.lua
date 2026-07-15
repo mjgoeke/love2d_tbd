@@ -1,4 +1,4 @@
-local Rocks = require("objects.rocks")
+local Rocks = require("src.entities.hazards.rocks")
 local Collision = {}
 
 local PI = math.pi

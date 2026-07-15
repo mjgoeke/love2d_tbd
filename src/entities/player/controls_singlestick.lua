@@ -1,4 +1,4 @@
-local Input = require("input")
+local Input = require("src.core.input.input")
 
 local SingleStick = {}
 

@@ -1,5 +1,5 @@
-local Config = require("config")
-local Player = require("player")
+local Config = require("src.core.config.config")
+local Player = require("src.entities.player.player")
 
 local Powerups = {}
 

@@ -1,6 +1,6 @@
 local UI = {}
 
-local Config = require("config")
+local Config = require("src.core.config.config")
 
 function UI.drawHUD(score, health)
     love.graphics.print("Score: " .. math.floor(score), 10, 10)
