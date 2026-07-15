@@ -1,4 +1,4 @@
-player = { x = 400, y = 500, size = 30, speed = 300, health = 100 }
+player = { x = 400, y = 500, size = 30, speed = 300, health = 100, dx = 0 }
 rocks = {}
 spawnTimer = 0
 score = 0
@@ -8,6 +8,14 @@ overallRate = 1
 function love.load()
     love.window.setMode(800, 600)
     math.randomseed(os.time())
+    playerImages = {
+        middle = love.graphics.newImage("player_b_m.png"),
+        left1 = love.graphics.newImage("player_b_l1.png"),
+        left2 = love.graphics.newImage("player_b_l2.png"),
+        right1 = love.graphics.newImage("player_b_r1.png"),
+        right2 = love.graphics.newImage("player_b_r2.png")
+    }
+    playerImage = playerImages.middle
     startGame()
 end
 
@@ -18,6 +26,9 @@ function startGame()
         size = 30,
         speed = 300,
         health = 100,
+        dx = 0,
+        maxDx = 400,
+        acceleration = 1200
     }
 
     overallRate = 1
@@ -37,14 +48,40 @@ function love.update(dt)
     if love.keyboard.isDown("up") then
         player.y = player.y - player.speed * dt
     end
-    if love.keyboard.isDown("down") then
-        player.y = player.y + player.speed * dt
-    end
+    
+    -- Handle horizontal velocity
     if love.keyboard.isDown("left") then
-        player.x = player.x - player.speed * dt
+        player.dx = math.max(-player.maxDx, player.dx - player.acceleration * dt)
+    elseif love.keyboard.isDown("right") then
+        player.dx = math.min(player.maxDx, player.dx + player.acceleration * dt)
+    else
+        -- Decelerate when no key is pressed
+        if player.dx > 0 then
+            player.dx = math.max(0, player.dx - player.acceleration * dt * 0.99)
+        elseif player.dx < 0 then
+            player.dx = math.min(0, player.dx + player.acceleration * dt * 0.99)
+        end
     end
-    if love.keyboard.isDown("right") then
-        player.x = player.x + player.speed * dt
+    
+    -- Apply velocity
+    player.x = player.x + player.dx * dt
+    
+    -- Update player image based on velocity
+    local dxPercent = math.abs(player.dx) / player.maxDx
+    if player.dx < -0.1 * player.maxDx then
+        if dxPercent > 0.6 then
+            playerImage = playerImages.left2
+        else
+            playerImage = playerImages.left1
+        end
+    elseif player.dx > 0.1 * player.maxDx then
+        if dxPercent > 0.6 then
+            playerImage = playerImages.right2
+        else
+            playerImage = playerImages.right1
+        end
+    else
+        playerImage = playerImages.middle
     end
 
     spawnTimer = spawnTimer - dt
@@ -65,7 +102,7 @@ function love.update(dt)
     for i, rock in ipairs(rocks) do
         if checkCollision(player, rock) then
             player.health = (player.health) - rock.speed * 0.1
-            shakeScreen(1, rock.speed * 0.1)
+            shakeScreen(1, rock.speed * 0.05)
             table.remove(rocks, i)
 
             if player.health <= 0 then
@@ -88,7 +125,7 @@ function love.draw()
         love.graphics.translate(screenShake_.dx, screenShake_.dy)
     end
 
-    love.graphics.rectangle("fill", player.x, player.y, player.size, player.size)
+    love.graphics.draw(playerImage, player.x, player.y)
     for i, rock in ipairs(rocks) do
         love.graphics.rectangle("fill", rock.x, rock.y, rock.size, rock.size)
     end
