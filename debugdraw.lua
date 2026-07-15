@@ -3,28 +3,27 @@ local Config = require("config")
 
 local Debug = {}
 
+local debugMode = 0;
+local showFps = false
 local showBoxes = false
 
 function Debug.toggle()
-    showBoxes = not showBoxes
-    if showBoxes then
+    debugMode = (debugMode + 1) % 3
+    showFps = debugMode == 1
+    showBoxes = debugMode == 2
+    if showFps then
         love.window.setVSync(0)
     else
         love.window.setVSync(1)
     end
 end
 
-function Debug.isActive()
-    return showBoxes
-end
-
--- Draw a single bounding box: filled red at 25% opacity, 1px red border at 100/255 opacity
 local function drawBox(x, y, w, h)
     -- Fill
     love.graphics.setColor(1, 0, 0, 0.25)
     love.graphics.rectangle("fill", x, y, w, h)
     -- Border
-    love.graphics.setColor(1, 0, 0, 100 / 255)
+    love.graphics.setColor(1, 0, 0, 0.5)
     love.graphics.setLineWidth(1)
     love.graphics.rectangle("line", x, y, w, h)
     love.graphics.setColor(1, 1, 1, 1)
@@ -80,7 +79,7 @@ end
 
 -- Draw frame budget bar and FPS text in top-right corner
 function Debug.drawFPS()
-    if not showBoxes then return end
+    if not showFps then return end
     local dt = love.timer.getDelta()
     local frameMs = dt * 1000
     local budget = 16.67  -- 60fps target

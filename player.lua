@@ -2,6 +2,7 @@ local Player = {}
 
 local Config = require("config")
 local Input = require("input")
+local ExhaustParticleSystem = require("exhaust_particle_system")
 
 Player.images = {}
 Player.currentImage = nil
@@ -10,13 +11,14 @@ local defaultWeapon = nil
 
 function Player.load(weapon)
     Player.images = {
-        middle = love.graphics.newImage("player_b_m.png"),
-        left1 = love.graphics.newImage("player_b_l1.png"),
-        left2 = love.graphics.newImage("player_b_l2.png"),
-        right1 = love.graphics.newImage("player_b_r1.png"),
-        right2 = love.graphics.newImage("player_b_r2.png")
+        middle = love.graphics.newImage("assets/player/player_b_m.png"),
+        left1 = love.graphics.newImage("assets/player/player_b_l1.png"),
+        left2 = love.graphics.newImage("assets/player/player_b_l2.png"),
+        right1 = love.graphics.newImage("assets/player/player_b_r1.png"),
+        right2 = love.graphics.newImage("assets/player/player_b_r2.png")
     }
     Player.currentImage = Player.images.middle
+    ExhaustParticleSystem.load()
     defaultWeapon = weapon
 end
 
@@ -33,7 +35,8 @@ function Player.create()
         acceleration = 5000 * Config.SCALE,
         weapon = defaultWeapon,
         weaponState = nil,
-        angle = 0  -- rotation angle in radians (0 = facing up)
+        angle = 0,  -- rotation angle in radians (0 = facing up)
+        exhaust = ExhaustParticleSystem.new()
     }
     if p.weapon then
         p.weaponState = p.weapon.create(p)
@@ -88,6 +91,13 @@ function Player.update(player, dt)
         Player.currentImage = Player.images.middle
     end
 
+    -- Update exhaust particles
+    --local shouldEmit = (mx * math.sin(player.angle) + my * -math.cos(player.angle)) > 0.1
+    local shouldEmit = math.abs(mx) + math.abs(my) > 0.1
+    local emitX = player.x + math.sin(player.angle + math.pi) * player.size
+    local emitY = player.y - math.cos(player.angle + math.pi) * player.size
+    player.exhaust:update(dt, emitX, emitY, player.angle, shouldEmit)
+
     -- Update weapon
     if player.weapon and player.weaponState then
         player.weapon.update(player.weaponState, player, dt)
@@ -99,6 +109,10 @@ function Player.draw(player)
     if player.weapon and player.weaponState then
         player.weapon.draw(player.weaponState)
     end
+    -- Draw exhaust particles behind the ship
+    player.exhaust:draw()
+
+    -- Draw player ship on top
     local img = Player.currentImage
     local iw, ih = img:getWidth(), img:getHeight()
     local s = player.size / math.max(iw, ih) * 3
